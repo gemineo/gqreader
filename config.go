@@ -70,9 +70,7 @@ func DefaultConfig() Config {
 }
 
 // FastConfig returns a speed-optimised configuration: ZBar decoder only, no fallback.
-// Suitable when throughput matters more than decode accuracy on encoding-ambiguous QR codes.
-// Known limitation: ZBar may mis-encode ISO-8859-1 byte sequences (e.g. Latin-1 text);
-// use DefaultConfig() if QR codes may contain non-ASCII Latin characters.
+// Suitable when throughput matters more than decode accuracy.
 //
 // Requires libzbar (brew install zbar / apt-get install libzbar-dev).
 func FastConfig() Config {

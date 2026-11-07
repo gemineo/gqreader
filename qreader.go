@@ -175,11 +175,10 @@ func (q *QReader) decodeAll(img gocv.Mat, detections []qrdet.Detection) []QRResu
 // first fallback result that decodes something. If no fallback succeeds, the
 // original primary result (decoded or not) is returned unchanged.
 //
-// Fallback decoders are tried even when the primary already decoded, because the
-// primary may have returned a structurally valid but mis-encoded result (e.g. ZBar
-// converting ISO-8859-1 byte sequences to Shift-JIS Unicode characters). The first
-// fallback decoder that produces a non-empty result wins, since later decoders in
-// the chain (such as OpenCV or WeChatQR) typically have more robust encoding support.
+// Fallback decoders are tried even when the primary already decoded, and the
+// first fallback decoder that produces a non-empty result wins. This order
+// dates from when ZBar mis-decoded Latin-1 text; every decoder now hands its
+// payload to internal/textenc, so the decoders agree on the text.
 func (q *QReader) retryWithFallbacks(img gocv.Mat, det qrdet.Detection, primary QRResult) QRResult {
 	for _, factory := range q.config.FallbackDecoderFactories {
 		fbDec, err := factory()

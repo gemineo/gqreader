@@ -83,7 +83,7 @@ suite. Python was measured under similar but not identical conditions.
 saves only ~98 ms/img. With ZBar as the primary decoder, CoreML saves ~110 ms/img more because
 ONNX inference becomes the bottleneck again. `DefaultConfig` uses ZBar as primary (fast path) and
 only falls back to OpenCV when ZBar fails — so it gets most of ZBar's speed advantage while
-recovering the few QR codes that ZBar mis-encodes.
+recovering the QR codes that ZBar cannot read.
 
 ---
 
@@ -426,22 +426,22 @@ for this model size. Results may differ on other Apple Silicon generations.
 
 ## Differences from Python QReader
 
-### ZBar ISO-8859-1 / Shift-JIS Encoding Edge Case
+### Character Sets of Byte-Mode Payloads
 
-When a QR code stores ISO-8859-1 (Latin-1) bytes that happen to form valid Shift-JIS sequences,
-ZBar may misidentify the encoding and return garbled text.
+A QR code without an ECI designator does not say which character set its
+bytes use. ZBar's own guess reads ISO-8859-1 text that happens to form valid
+Shift-JIS pairs as kanji (`á` 0xE1 then `l` 0x6C gives `獺`, image `QR2c`), and
+half-width katakana as Chinese. OpenCV reads every payload as ISO-8859-1, so
+Japanese text comes out as `ÃÞ»Þ²Ý` instead of `ﾃﾞｻﾞｲﾝ`.
 
-**Example**: the Latin-1 character `á` (0xE1) followed by `l` (0x6C) forms the Shift-JIS
-character `獺`. ZBar returns `獺`; the correct value is `ál`.
+gQReader runs ZBar in binary mode and decodes the raw bytes itself
+(`internal/textenc`), guessing UTF-8, Shift_JIS or ISO-8859-1 the way ZXing
+does. Text returned by OpenCV and WeChatQR is turned back into its bytes when
+it holds only ISO-8859-1 characters, then decoded the same way. Every config,
+`FastConfig()` included, returns the same text.
 
-Python QReader works around this via a Big5 re-encoding trick that recovers *some* Latin-1 values
-but is not a general solution. gQReader documents this as a known limitation of libzbar itself.
-
-**Affected image in Dataset-QR-2020**: `QR2c`.
-
-**Workaround**: `DefaultConfig()` (ZBar primary + OpenCV fallback) recovers this automatically —
-the OpenCV fallback decoder handles the encoding correctly whenever ZBar fails or returns an
-unexpected result. Only `FastConfig()` (ZBar only) is affected.
+Python QReader works around the ZBar issue with a Big5 re-encoding trick that
+recovers some Latin-1 values but is not a general solution.
 
 ### Phase 3: Structured Decoding
 
