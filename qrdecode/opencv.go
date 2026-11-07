@@ -4,6 +4,8 @@ import (
 	"fmt"
 
 	"gocv.io/x/gocv"
+
+	"github.com/gemineo/gqreader/internal/textenc"
 )
 
 // OpenCVDecoder decodes QR codes using GoCV's QRCodeDetector.
@@ -40,7 +42,9 @@ func (d *OpenCVDecoder) Decode(img gocv.Mat) ([]DecodedQR, error) {
 		return nil, nil
 	}
 
-	result := DecodedQR{Content: content}
+	// OpenCV reads byte-mode payloads as ISO-8859-1; recover the bytes and
+	// guess their character set.
+	result := DecodedQR{Content: textenc.Repair(content)}
 
 	// Extract corner points if available.
 	// Points Mat is typically 1x4 CV_32FC2 (4 points, 2 floats each = 8 floats total).

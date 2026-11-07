@@ -34,6 +34,8 @@ import (
 	"unsafe"
 
 	"gocv.io/x/gocv"
+
+	"github.com/gemineo/gqreader/internal/textenc"
 )
 
 // ZBarDecoder implements Decoder using the libzbar image scanner.
@@ -44,25 +46,13 @@ import (
 // Each ZBarDecoder instance is NOT safe for concurrent use.
 // The QReader pipeline creates a new instance per goroutine via DecoderFactory.
 //
-// # Known limitation: ISO-8859-1 byte sequences that form valid Shift-JIS
+// # Character sets
 //
-// When a QR code uses byte mode to store ISO-8859-1 (Latin-1) data, ZBar may
-// misidentify the encoding if the raw bytes happen to form valid Shift-JIS
-// double-byte sequences. For example, 'á' (U+00E1) is encoded as 0xE1 in
-// Latin-1; if followed by a byte in [0x40–0xFC] such as 'l' (0x6C), ZBar
-// treats the pair as a Shift-JIS character (獺, U+7B7A) rather than the
-// correct Latin-1 value.
-//
-// OpenCV QRCodeDetector handles this correctly by converting the raw byte
-// payload to UTF-8 using the QR code's declared encoding. Python QReader
-// works around the ZBar bug by re-encoding the ZBar output through Big5
-// ("encode as Big5, decode as UTF-8"), which coincidentally recovers the
-// original Latin-1 value for some Western characters. This workaround is
-// not principled and does not generalise.
-//
-// Callers that must decode QR codes containing ISO-8859-1 Central or Eastern
-// European characters should use DefaultConfig() (ZBar+OpenCV fallback) instead
-// of FastConfig() (ZBar only). This affects image QR2c in Dataset-QR-2020.
+// ZBar's own conversion of byte-mode payloads guesses the character set
+// badly: Latin-1 text such as "sexuál" (0xE1 0x6C) and half-width katakana
+// come out as Chinese. The scanner therefore runs in binary mode and the raw
+// bytes are decoded by internal/textenc, which guesses UTF-8, Shift_JIS or
+// ISO-8859-1 as ZXing does.
 type ZBarDecoder struct {
 	scanner *C.zbar_image_scanner_t
 }
@@ -78,6 +68,9 @@ func NewZBarDecoder() (*ZBarDecoder, error) {
 	// Disable all symbol types, then enable QR Code only.
 	C.zbar_image_scanner_set_config(scanner, C.ZBAR_NONE, C.ZBAR_CFG_ENABLE, 0)
 	C.zbar_image_scanner_set_config(scanner, C.ZBAR_QRCODE, C.ZBAR_CFG_ENABLE, 1)
+	// Return the raw payload bytes: ZBar's own character set guess reads
+	// Latin-1 and half-width katakana as Chinese; textenc decodes them.
+	C.zbar_image_scanner_set_config(scanner, C.ZBAR_QRCODE, C.ZBAR_CFG_BINARY, 1)
 
 	return &ZBarDecoder{scanner: scanner}, nil
 }
@@ -130,7 +123,7 @@ func (d *ZBarDecoder) Decode(img gocv.Mat) ([]DecodedQR, error) {
 				// Use the explicit length: payloads may contain NUL bytes,
 				// which C.GoString would truncate at.
 				n := C.zbar_symbol_get_data_length(sym)
-				content := string(C.GoBytes(unsafe.Pointer(C.zbar_symbol_get_data(sym)), C.int(n)))
+				content := textenc.Decode(C.GoBytes(unsafe.Pointer(C.zbar_symbol_get_data(sym)), C.int(n)))
 				if content != "" {
 					results = append(results, DecodedQR{Content: content})
 				}

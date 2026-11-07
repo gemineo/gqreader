@@ -7,6 +7,8 @@ import (
 
 	"gocv.io/x/gocv"
 	"gocv.io/x/gocv/contrib"
+
+	"github.com/gemineo/gqreader/internal/textenc"
 )
 
 // WeChatDecoder decodes QR codes using the WeChat QRCode detector from OpenCV contrib.
@@ -51,7 +53,7 @@ func (d *WeChatDecoder) Decode(img gocv.Mat) ([]DecodedQR, error) {
 	results := make([]DecodedQR, 0, len(decoded))
 	for _, s := range decoded {
 		if s != "" {
-			results = append(results, DecodedQR{Content: s})
+			results = append(results, DecodedQR{Content: textenc.Repair(s)})
 		}
 	}
 	return results, nil
