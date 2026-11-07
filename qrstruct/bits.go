@@ -3,7 +3,8 @@ package qrstruct
 import (
 	"errors"
 	"fmt"
-	"unicode/utf8"
+
+	"github.com/gemineo/gqreader/internal/textenc"
 )
 
 // Segment modes (ISO 18004 §7.4.1).
@@ -17,12 +18,6 @@ const (
 	modeECI              = 7
 	modeKanji            = 8
 	modeFNC1Second       = 9
-)
-
-// ECI assignment numbers that influence text conversion.
-const (
-	eciISO88591 = 3
-	eciUTF8     = 26
 )
 
 const alphanumericChars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:"
@@ -217,27 +212,8 @@ func validPadding(data []byte, endBit int) bool {
 }
 
 // payloadToString converts the payload bytes to a Go string following the
-// ECI designator when present, and otherwise treating valid UTF-8 as UTF-8
-// and anything else as ISO-8859-1.
+// ECI designator when present, and otherwise guessing between UTF-8,
+// Shift_JIS and ISO-8859-1 (see internal/textenc).
 func payloadToString(payload []byte, eci int) string {
-	switch {
-	case eci == eciUTF8:
-		return string(payload)
-	case eci == eciISO88591:
-		return latin1ToUTF8(payload)
-	case eci == 0 && utf8.Valid(payload):
-		return string(payload)
-	case eci == 0:
-		return latin1ToUTF8(payload)
-	default:
-		return string(payload)
-	}
-}
-
-func latin1ToUTF8(b []byte) string {
-	out := make([]rune, len(b))
-	for i, c := range b {
-		out[i] = rune(c)
-	}
-	return string(out)
+	return textenc.DecodeECI(payload, eci)
 }
