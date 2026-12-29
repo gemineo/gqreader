@@ -146,8 +146,12 @@ gQReader combines three stages:
 **macOS (Homebrew):**
 
 ```bash
-brew install opencv onnxruntime zbar
+brew install opencv@4 onnxruntime zbar
 ```
+
+> GoCV needs OpenCV 4, while Homebrew's `opencv` formula is OpenCV 5. `opencv@4` is keg-only: the
+> `task` commands find it by themselves; for plain `go` commands, set `PKG_CONFIG_PATH` as shown in
+> [Troubleshooting](#opencv-not-found-macos).
 
 > `zbar` is required for `DefaultConfig()` and `FastConfig()`. If you cannot install it, use
 > `MinimalConfig()` or replace the decoder factory with `qrdecode.NewOpenCVDecoder`. You will
@@ -499,9 +503,17 @@ task model
 ### OpenCV not found (macOS)
 
 ```bash
-export CGO_CFLAGS="-I/opt/homebrew/opt/opencv/include/opencv4"
-export CGO_LDFLAGS="-L/opt/homebrew/opt/opencv/lib"
-task build
+export PKG_CONFIG_PATH="$(brew --prefix opencv@4)/lib/pkgconfig"
+go build ./...
+```
+
+If a program stops at start with `Library not loaded: .../libprotobuf...`, a Homebrew upgrade of
+protobuf left `opencv@4` linked to the previous version. Rebuild it, then refresh GoCV in Go's
+build cache:
+
+```bash
+brew reinstall --build-from-source opencv@4
+go build -a gocv.io/x/gocv
 ```
 
 ### ONNX Runtime not found
