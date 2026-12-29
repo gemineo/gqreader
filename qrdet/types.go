@@ -177,9 +177,6 @@ const modelMaskCoefficients = 32
 // modelPrototypeSize is the spatial size of prototype masks.
 const modelPrototypeSize = 160
 
-// modelNumClasses is the number of classes (QR code is single class).
-const modelNumClasses = 1
-
 // qrClassIndex is the class index for QR codes in the model output.
 // QRdet is trained for single-class detection, so confidence is at index 4.
 // Layout: [cx, cy, w, h, confidence, mask_coeff_0, ..., mask_coeff_31]

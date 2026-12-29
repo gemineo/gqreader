@@ -78,9 +78,7 @@ func (c *CompositeStrategy) Name() string {
 func (c *CompositeStrategy) Apply(src gocv.Mat) (gocv.Mat, error) {
 	if len(c.strategies) == 0 {
 		// Return a clone of the source
-		dst := gocv.NewMat()
-		src.CopyTo(&dst)
-		return dst, nil
+		return copyMat(src)
 	}
 
 	// Apply first strategy
@@ -135,7 +133,5 @@ func (v *variantStrategy) Apply(src gocv.Mat) (gocv.Mat, error) {
 		return mat, nil
 	}
 	// No variants generated, return a copy
-	dst := gocv.NewMat()
-	src.CopyTo(&dst)
-	return dst, nil
+	return copyMat(src)
 }

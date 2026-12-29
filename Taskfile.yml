@@ -5,7 +5,16 @@ version: "3"
 # Falls back to the system pkg-config path on platforms without Homebrew.
 env:
   PKG_CONFIG_PATH:
-    sh: 'p="$(brew --prefix opencv@4 2>/dev/null)/lib/pkgconfig"; if [ -d "$p" ]; then echo "$p${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"; else echo "${PKG_CONFIG_PATH:-}"; fi'
+    sh: |
+      p=""
+      if command -v brew >/dev/null 2>&1; then
+        p="$(brew --prefix opencv@4 2>/dev/null || true)/lib/pkgconfig"
+      fi
+      if [ -n "$p" ] && [ -d "$p" ]; then
+        echo "$p${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+      else
+        echo "${PKG_CONFIG_PATH:-}"
+      fi
 
 vars:
   BIN_DIR: bin
@@ -258,11 +267,12 @@ tasks:
       - go vet -tags integration ./...
 
   check:
-    desc: Local quality gate (format, go fix, vet, unit tests)
+    desc: Local quality gate (format, go fix, vet, lint, unit tests)
     cmds:
       - task: fmt:check
       - task: fix:check
       - task: vet
+      - task: lint
       - task: test
 
   ci:

@@ -4,6 +4,7 @@ import (
 	"context"
 	"image"
 	"image/color"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -34,11 +35,12 @@ func createNoisyImage(width, height int) gocv.Mat {
 	// Add noise by randomly setting pixels
 	for y := 0; y < height; y += 10 {
 		for x := 0; x < width; x += 10 {
-			if (x+y)%20 == 0 {
+			switch (x + y) % 20 {
+			case 0:
 				img.SetUCharAt(y, x*3, 0)
 				img.SetUCharAt(y, x*3+1, 0)
 				img.SetUCharAt(y, x*3+2, 0)
-			} else if (x+y)%20 == 10 {
+			case 10:
 				img.SetUCharAt(y, x*3, 255)
 				img.SetUCharAt(y, x*3+1, 255)
 				img.SetUCharAt(y, x*3+2, 255)
@@ -388,6 +390,30 @@ func TestPipeline_ProcessWithTimeout(t *testing.T) {
 
 	// Should have at least started processing
 	_ = results // May have partial results or context error
+}
+
+func TestPipeline_ProcessCancelled(t *testing.T) {
+	img := createTestImage(100, 100)
+	defer img.Close()
+
+	pipeline := NewPipeline[mockDetection](
+		WithStrategies[mockDetection](&Grayscale{}, &Inversion{}, &OtsuThreshold{}),
+	)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	var calls atomic.Int32
+	_, err := pipeline.Process(ctx, img, func(gocv.Mat) ([]mockDetection, error) {
+		calls.Add(1)
+		return nil, nil
+	})
+	if err != nil {
+		t.Fatalf("Process: %v", err)
+	}
+	if n := calls.Load(); n != 0 {
+		t.Errorf("detector ran %d times after cancellation, want 0", n)
+	}
 }
 
 func TestAggregate(t *testing.T) {

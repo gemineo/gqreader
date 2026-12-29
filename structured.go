@@ -99,17 +99,18 @@ func grayRegion(img gocv.Mat, rect image.Rectangle) (*image.Gray, bool) {
 
 	gray := gocv.NewMat()
 	defer gray.Close()
+	var err error
 	switch img.Channels() {
 	case 1:
-		roi.CopyTo(&gray)
+		err = roi.CopyTo(&gray)
 	case 3:
-		gocv.CvtColor(roi, &gray, gocv.ColorBGRToGray)
+		err = gocv.CvtColor(roi, &gray, gocv.ColorBGRToGray)
 	case 4:
-		gocv.CvtColor(roi, &gray, gocv.ColorBGRAToGray)
+		err = gocv.CvtColor(roi, &gray, gocv.ColorBGRAToGray)
 	default:
 		return nil, false
 	}
-	if gray.Empty() || gray.Type() != gocv.MatTypeCV8U {
+	if err != nil || gray.Empty() || gray.Type() != gocv.MatTypeCV8U {
 		return nil, false
 	}
 

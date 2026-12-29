@@ -18,7 +18,7 @@ func (inv *Inversion) Apply(src gocv.Mat) (gocv.Mat, error) {
 		return gocv.Mat{}, fmt.Errorf("input image is empty")
 	}
 
-	dst := gocv.NewMat()
-	gocv.BitwiseNot(src, &dst)
-	return dst, nil
+	return newMat("invert", func(dst *gocv.Mat) error {
+		return gocv.BitwiseNot(src, dst)
+	})
 }

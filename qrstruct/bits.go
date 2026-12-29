@@ -98,13 +98,14 @@ func parseSegments(data []byte, version int) ([]byte, int, int, error) {
 				out = append(out, byte('0'+v/100), byte('0'+(v/10)%10), byte('0'+v%10))
 				cnt -= 3
 			}
-			if cnt == 2 {
+			switch cnt {
+			case 2:
 				v, ok := br.read(7)
 				if !ok || v > 99 {
 					return nil, eci, br.pos, errors.New("bad numeric pair")
 				}
 				out = append(out, byte('0'+v/10), byte('0'+v%10))
-			} else if cnt == 1 {
+			case 1:
 				v, ok := br.read(4)
 				if !ok || v > 9 {
 					return nil, eci, br.pos, errors.New("bad numeric digit")

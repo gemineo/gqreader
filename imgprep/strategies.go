@@ -23,15 +23,13 @@ func (g *Grayscale) Apply(src gocv.Mat) (gocv.Mat, error) {
 		return gocv.Mat{}, fmt.Errorf("input image is empty")
 	}
 
-	dst := gocv.NewMat()
-
 	if src.Channels() == 1 {
-		src.CopyTo(&dst)
-		return dst, nil
+		return copyMat(src)
 	}
 
-	gocv.CvtColor(src, &dst, gocv.ColorBGRToGray)
-	return dst, nil
+	return newMat("convert to grayscale", func(dst *gocv.Mat) error {
+		return gocv.CvtColor(src, dst, gocv.ColorBGRToGray)
+	})
 }
 
 // GaussianBlur applies Gaussian blur for noise reduction.
@@ -63,10 +61,10 @@ func (g *GaussianBlur) Apply(src gocv.Mat) (gocv.Mat, error) {
 		return gocv.Mat{}, fmt.Errorf("input image is empty")
 	}
 
-	dst := gocv.NewMat()
 	ksize := g.kernelSize()
-	gocv.GaussianBlur(src, &dst, image.Point{X: ksize, Y: ksize}, g.SigmaX, 0, gocv.BorderDefault)
-	return dst, nil
+	return newMat("gaussian blur", func(dst *gocv.Mat) error {
+		return gocv.GaussianBlur(src, dst, image.Point{X: ksize, Y: ksize}, g.SigmaX, 0, gocv.BorderDefault)
+	})
 }
 
 // MedianBlur applies median filter for salt-and-pepper noise removal.
@@ -97,9 +95,9 @@ func (m *MedianBlur) Apply(src gocv.Mat) (gocv.Mat, error) {
 		return gocv.Mat{}, fmt.Errorf("input image is empty")
 	}
 
-	dst := gocv.NewMat()
-	gocv.MedianBlur(src, &dst, m.kernelSize())
-	return dst, nil
+	return newMat("median blur", func(dst *gocv.Mat) error {
+		return gocv.MedianBlur(src, dst, m.kernelSize())
+	})
 }
 
 // FastNlMeansDenoising applies non-local means denoising.
@@ -127,22 +125,15 @@ func (f *FastNlMeansDenoising) Apply(src gocv.Mat) (gocv.Mat, error) {
 	}
 
 	// Ensure grayscale for FastNlMeansDenoising
-	gray := src
-	needClose := false
-	if src.Channels() > 1 {
-		gray = gocv.NewMat()
-		gocv.CvtColor(src, &gray, gocv.ColorBGRToGray)
-		needClose = true
+	gray, release, err := asGray(src)
+	if err != nil {
+		return gocv.Mat{}, err
 	}
-	defer func() {
-		if needClose {
-			gray.Close()
-		}
-	}()
+	defer release()
 
-	dst := gocv.NewMat()
-	gocv.FastNlMeansDenoisingWithParams(gray, &dst, f.h(), 7, 21)
-	return dst, nil
+	return newMat("non-local means denoising", func(dst *gocv.Mat) error {
+		return gocv.FastNlMeansDenoisingWithParams(gray, dst, f.h(), 7, 21)
+	})
 }
 
 // ============================================================================
@@ -184,26 +175,19 @@ func (c *CLAHE) Apply(src gocv.Mat) (gocv.Mat, error) {
 	}
 
 	// Ensure grayscale
-	gray := src
-	needClose := false
-	if src.Channels() > 1 {
-		gray = gocv.NewMat()
-		gocv.CvtColor(src, &gray, gocv.ColorBGRToGray)
-		needClose = true
+	gray, release, err := asGray(src)
+	if err != nil {
+		return gocv.Mat{}, err
 	}
-	defer func() {
-		if needClose {
-			gray.Close()
-		}
-	}()
+	defer release()
 
-	dst := gocv.NewMat()
 	tileSize := c.tileSize()
 	clahe := gocv.NewCLAHEWithParams(c.clipLimit(), image.Point{X: tileSize, Y: tileSize})
 	defer clahe.Close()
 
-	clahe.Apply(gray, &dst)
-	return dst, nil
+	return newMat("CLAHE", func(dst *gocv.Mat) error {
+		return clahe.Apply(gray, dst)
+	})
 }
 
 // ============================================================================
@@ -222,18 +206,11 @@ func (o *OtsuThreshold) Apply(src gocv.Mat) (gocv.Mat, error) {
 	}
 
 	// Ensure grayscale
-	gray := src
-	needClose := false
-	if src.Channels() > 1 {
-		gray = gocv.NewMat()
-		gocv.CvtColor(src, &gray, gocv.ColorBGRToGray)
-		needClose = true
+	gray, release, err := asGray(src)
+	if err != nil {
+		return gocv.Mat{}, err
 	}
-	defer func() {
-		if needClose {
-			gray.Close()
-		}
-	}()
+	defer release()
 
 	dst := gocv.NewMat()
 	gocv.Threshold(gray, &dst, 0, 255, gocv.ThresholdBinary|gocv.ThresholdOtsu)
@@ -285,27 +262,20 @@ func (a *AdaptiveThreshold) Apply(src gocv.Mat) (gocv.Mat, error) {
 	}
 
 	// Ensure grayscale
-	gray := src
-	needClose := false
-	if src.Channels() > 1 {
-		gray = gocv.NewMat()
-		gocv.CvtColor(src, &gray, gocv.ColorBGRToGray)
-		needClose = true
+	gray, release, err := asGray(src)
+	if err != nil {
+		return gocv.Mat{}, err
 	}
-	defer func() {
-		if needClose {
-			gray.Close()
-		}
-	}()
+	defer release()
 
 	method := a.Method
 	if method == 0 {
 		method = gocv.AdaptiveThresholdGaussian
 	}
 
-	dst := gocv.NewMat()
-	gocv.AdaptiveThreshold(gray, &dst, 255, method, gocv.ThresholdBinary, a.blockSize(), float32(a.c()))
-	return dst, nil
+	return newMat("adaptive threshold", func(dst *gocv.Mat) error {
+		return gocv.AdaptiveThreshold(gray, dst, 255, method, gocv.ThresholdBinary, a.blockSize(), float32(a.c()))
+	})
 }
 
 // ============================================================================
@@ -338,9 +308,9 @@ func (m *MorphOpen) Apply(src gocv.Mat) (gocv.Mat, error) {
 	kernel := gocv.GetStructuringElement(gocv.MorphRect, image.Point{X: m.kernelSize(), Y: m.kernelSize()})
 	defer kernel.Close()
 
-	dst := gocv.NewMat()
-	gocv.MorphologyEx(src, &dst, gocv.MorphOpen, kernel)
-	return dst, nil
+	return newMat("morphological opening", func(dst *gocv.Mat) error {
+		return gocv.MorphologyEx(src, dst, gocv.MorphOpen, kernel)
+	})
 }
 
 // MorphClose applies morphological closing (dilation then erosion).
@@ -369,9 +339,9 @@ func (m *MorphClose) Apply(src gocv.Mat) (gocv.Mat, error) {
 	kernel := gocv.GetStructuringElement(gocv.MorphRect, image.Point{X: m.kernelSize(), Y: m.kernelSize()})
 	defer kernel.Close()
 
-	dst := gocv.NewMat()
-	gocv.MorphologyEx(src, &dst, gocv.MorphClose, kernel)
-	return dst, nil
+	return newMat("morphological closing", func(dst *gocv.Mat) error {
+		return gocv.MorphologyEx(src, dst, gocv.MorphClose, kernel)
+	})
 }
 
 // ============================================================================
@@ -402,15 +372,16 @@ func (r *RotationSearch) Apply(src gocv.Mat) (gocv.Mat, error) {
 		return mat, nil
 	}
 	// Fallback: return copy
-	dst := gocv.NewMat()
-	src.CopyTo(&dst)
-	return dst, nil
+	return copyMat(src)
 }
 
 func (r *RotationSearch) Variants(src gocv.Mat) iter.Seq2[string, gocv.Mat] {
 	return func(yield func(string, gocv.Mat) bool) {
 		for _, angle := range r.angles() {
-			rotated := rotateImage(src, angle)
+			rotated, err := rotateImage(src, angle)
+			if err != nil {
+				continue // Skip failed variants
+			}
 			name := fmt.Sprintf("rot_%.1f", angle)
 			if !yield(name, rotated) {
 				return
@@ -420,7 +391,7 @@ func (r *RotationSearch) Variants(src gocv.Mat) iter.Seq2[string, gocv.Mat] {
 }
 
 // rotateImage rotates an image by the given angle (in degrees).
-func rotateImage(src gocv.Mat, angleDeg float64) gocv.Mat {
+func rotateImage(src gocv.Mat, angleDeg float64) (gocv.Mat, error) {
 	rows := src.Rows()
 	cols := src.Cols()
 	center := image.Point{X: cols / 2, Y: rows / 2}
@@ -428,9 +399,9 @@ func rotateImage(src gocv.Mat, angleDeg float64) gocv.Mat {
 	rotMat := gocv.GetRotationMatrix2D(center, angleDeg, 1.0)
 	defer rotMat.Close()
 
-	dst := gocv.NewMat()
-	gocv.WarpAffine(src, &dst, rotMat, image.Point{X: cols, Y: rows})
-	return dst
+	return newMat("rotate", func(dst *gocv.Mat) error {
+		return gocv.WarpAffine(src, dst, rotMat, image.Point{X: cols, Y: rows})
+	})
 }
 
 // ============================================================================
@@ -458,34 +429,29 @@ func (d *Deskew) Apply(src gocv.Mat) (gocv.Mat, error) {
 	}
 
 	// Convert to grayscale if needed
-	gray := src
-	needCloseGray := false
-	if src.Channels() > 1 {
-		gray = gocv.NewMat()
-		gocv.CvtColor(src, &gray, gocv.ColorBGRToGray)
-		needCloseGray = true
+	gray, release, err := asGray(src)
+	if err != nil {
+		return gocv.Mat{}, err
 	}
-	defer func() {
-		if needCloseGray {
-			gray.Close()
-		}
-	}()
+	defer release()
 
 	// Edge detection
 	edges := gocv.NewMat()
 	defer edges.Close()
-	gocv.Canny(gray, &edges, 50, 150)
+	if err := gocv.Canny(gray, &edges, 50, 150); err != nil {
+		return gocv.Mat{}, fmt.Errorf("edge detection: %w", err)
+	}
 
 	// Hough line detection
 	lines := gocv.NewMat()
 	defer lines.Close()
-	gocv.HoughLinesP(edges, &lines, 1, math.Pi/180, 100)
+	if err := gocv.HoughLinesP(edges, &lines, 1, math.Pi/180, 100); err != nil {
+		return gocv.Mat{}, fmt.Errorf("line detection: %w", err)
+	}
 
 	if lines.Empty() || lines.Rows() == 0 {
 		// No lines found, return copy
-		dst := gocv.NewMat()
-		src.CopyTo(&dst)
-		return dst, nil
+		return copyMat(src)
 	}
 
 	// Calculate median angle
@@ -511,16 +477,14 @@ func (d *Deskew) Apply(src gocv.Mat) (gocv.Mat, error) {
 	}
 
 	if len(angles) == 0 {
-		dst := gocv.NewMat()
-		src.CopyTo(&dst)
-		return dst, nil
+		return copyMat(src)
 	}
 
 	// Use median angle for robustness
 	medianAngle := median(angles)
 
 	// Rotate to correct skew
-	return rotateImage(src, -medianAngle), nil
+	return rotateImage(src, -medianAngle)
 }
 
 // median calculates the median of a slice.
@@ -566,22 +530,16 @@ func (b *BlueChannel) Apply(src gocv.Mat) (gocv.Mat, error) {
 	}
 
 	if src.Channels() == 1 {
-		dst := gocv.NewMat()
-		src.CopyTo(&dst)
-		return dst, nil
+		return copyMat(src)
 	}
 
 	channels := gocv.Split(src)
 	defer func() {
-		for i, ch := range channels {
-			if i != 0 { // Keep blue channel
-				ch.Close()
-			}
+		for _, ch := range channels {
+			ch.Close()
 		}
 	}()
 
 	// Blue is channel 0 in BGR
-	dst := gocv.NewMat()
-	channels[0].CopyTo(&dst)
-	return dst, nil
+	return copyMat(channels[0])
 }

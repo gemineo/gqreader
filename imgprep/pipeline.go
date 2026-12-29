@@ -94,9 +94,8 @@ func (p *Pipeline[T]) Process(ctx context.Context, src gocv.Mat, detect DetectFu
 
 	// Expand variant strategies into individual tasks
 	type task struct {
-		strategy  Strategy
-		variant   string          // Empty for non-variant strategies
-		variantFn func() gocv.Mat // Returns preprocessed image for variant
+		strategy Strategy
+		variant  string // Empty for non-variant strategies
 	}
 
 	var tasks []task
@@ -120,11 +119,8 @@ func (p *Pipeline[T]) Process(ctx context.Context, src gocv.Mat, detect DetectFu
 	semaphore := make(chan struct{}, p.workerLimit(len(tasks)))
 
 	for _, t := range tasks {
-		select {
-		case <-ctx.Done():
-			// Context cancelled, stop launching new tasks
-			break
-		default:
+		if ctx.Err() != nil {
+			break // Context cancelled, stop launching new tasks
 		}
 
 		wg.Add(1)

@@ -90,7 +90,10 @@ func (d *ZBarDecoder) Decode(img gocv.Mat) ([]DecodedQR, error) {
 	} else {
 		gray = gocv.NewMat()
 		ownGray = true
-		gocv.CvtColor(img, &gray, gocv.ColorBGRToGray)
+		if err := gocv.CvtColor(img, &gray, gocv.ColorBGRToGray); err != nil {
+			gray.Close()
+			return nil, fmt.Errorf("converting to grayscale: %w", err)
+		}
 	}
 	// gray is valid until we return; zbar image is destroyed before gray is closed.
 

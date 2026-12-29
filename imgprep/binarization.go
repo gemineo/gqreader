@@ -2,7 +2,6 @@ package imgprep
 
 import (
 	"fmt"
-	"image"
 	"math"
 
 	"gocv.io/x/gocv"
@@ -64,54 +63,21 @@ func (s *SauvolaThreshold) Apply(src gocv.Mat) (gocv.Mat, error) {
 	}
 
 	// Ensure grayscale
-	gray := src
-	needClose := false
-	if src.Channels() > 1 {
-		gray = gocv.NewMat()
-		gocv.CvtColor(src, &gray, gocv.ColorBGRToGray)
-		needClose = true
+	gray, release, err := asGray(src)
+	if err != nil {
+		return gocv.Mat{}, err
 	}
-	defer func() {
-		if needClose {
-			gray.Close()
-		}
-	}()
+	defer release()
 
-	// Convert to float32 for precise calculations
-	floatImg := gocv.NewMat()
-	defer floatImg.Close()
-	gray.ConvertTo(&floatImg, gocv.MatTypeCV32F)
-
-	windowSize := s.windowSize()
-	kSize := image.Point{X: windowSize, Y: windowSize}
-
-	// Calculate local mean using box filter
-	mean := gocv.NewMat()
-	defer mean.Close()
-	gocv.BoxFilter(floatImg, &mean, int(gocv.MatTypeCV32F), kSize)
-
-	// Calculate local mean of squares
-	squared := gocv.NewMat()
-	defer squared.Close()
-	gocv.Multiply(floatImg, floatImg, &squared)
-
-	meanSq := gocv.NewMat()
-	defer meanSq.Close()
-	gocv.BoxFilter(squared, &meanSq, int(gocv.MatTypeCV32F), kSize)
-
-	// Calculate variance: E[X²] - E[X]²
-	meanSquared := gocv.NewMat()
-	defer meanSquared.Close()
-	gocv.Multiply(mean, mean, &meanSquared)
-
-	variance := gocv.NewMat()
-	defer variance.Close()
-	gocv.Subtract(meanSq, meanSquared, &variance)
-
-	// Calculate standard deviation: sqrt(variance) = variance^0.5
-	stddev := gocv.NewMat()
-	defer stddev.Close()
-	gocv.Pow(variance, 0.5, &stddev)
+	stats, err := computeLocalStats(gray, s.windowSize())
+	if err != nil {
+		return gocv.Mat{}, err
+	}
+	defer stats.close()
+	pixels, mean, stddev, err := stats.data()
+	if err != nil {
+		return gocv.Mat{}, err
+	}
 
 	// Calculate Sauvola threshold: T = mean * (1 + k * (stddev/R - 1))
 	// Rearranged: T = mean + mean * k * (stddev/R - 1)
@@ -121,32 +87,17 @@ func (s *SauvolaThreshold) Apply(src gocv.Mat) (gocv.Mat, error) {
 	k := s.k()
 	R := s.r()
 
-	threshold := gocv.NewMat()
-	defer threshold.Close()
-
-	// Create threshold matrix by iterating (OpenCV doesn't have element-wise ops we need)
-	rows := floatImg.Rows()
-	cols := floatImg.Cols()
-	threshold = gocv.NewMatWithSize(rows, cols, gocv.MatTypeCV32F)
-
-	meanPtr, _ := mean.DataPtrFloat32()
-	stddevPtr, _ := stddev.DataPtrFloat32()
-	threshPtr, _ := threshold.DataPtrFloat32()
-
-	for i := 0; i < rows*cols; i++ {
-		m := float64(meanPtr[i])
-		sd := float64(stddevPtr[i])
-		t := m * (1.0 + k*(sd/R-1.0))
-		threshPtr[i] = float32(t)
-	}
-
-	// Apply threshold: dst = (src > threshold) ? 255 : 0
+	rows := gray.Rows()
+	cols := gray.Cols()
 	dst := gocv.NewMatWithSize(rows, cols, gocv.MatTypeCV8U)
-	floatPtr, _ := floatImg.DataPtrFloat32()
 	dstPtr, _ := dst.DataPtrUint8()
 
+	// Apply threshold: dst = (src > threshold) ? 255 : 0
 	for i := 0; i < rows*cols; i++ {
-		if floatPtr[i] > threshPtr[i] {
+		m := float64(mean[i])
+		sd := float64(stddev[i])
+		threshold := m * (1.0 + k*(sd/R-1.0))
+		if pixels[i] > float32(threshold) {
 			dstPtr[i] = 255
 		} else {
 			dstPtr[i] = 0
@@ -200,70 +151,34 @@ func (n *NiblackThreshold) Apply(src gocv.Mat) (gocv.Mat, error) {
 	}
 
 	// Ensure grayscale
-	gray := src
-	needClose := false
-	if src.Channels() > 1 {
-		gray = gocv.NewMat()
-		gocv.CvtColor(src, &gray, gocv.ColorBGRToGray)
-		needClose = true
+	gray, release, err := asGray(src)
+	if err != nil {
+		return gocv.Mat{}, err
 	}
-	defer func() {
-		if needClose {
-			gray.Close()
-		}
-	}()
+	defer release()
 
-	// Convert to float32
-	floatImg := gocv.NewMat()
-	defer floatImg.Close()
-	gray.ConvertTo(&floatImg, gocv.MatTypeCV32F)
-
-	windowSize := n.windowSize()
-	kSize := image.Point{X: windowSize, Y: windowSize}
-
-	// Calculate local mean
-	mean := gocv.NewMat()
-	defer mean.Close()
-	gocv.BoxFilter(floatImg, &mean, int(gocv.MatTypeCV32F), kSize)
-
-	// Calculate local mean of squares
-	squared := gocv.NewMat()
-	defer squared.Close()
-	gocv.Multiply(floatImg, floatImg, &squared)
-
-	meanSq := gocv.NewMat()
-	defer meanSq.Close()
-	gocv.BoxFilter(squared, &meanSq, int(gocv.MatTypeCV32F), kSize)
-
-	// Variance and stddev
-	meanSquared := gocv.NewMat()
-	defer meanSquared.Close()
-	gocv.Multiply(mean, mean, &meanSquared)
-
-	variance := gocv.NewMat()
-	defer variance.Close()
-	gocv.Subtract(meanSq, meanSquared, &variance)
-
-	stddev := gocv.NewMat()
-	defer stddev.Close()
-	gocv.Pow(variance, 0.5, &stddev)
+	stats, err := computeLocalStats(gray, n.windowSize())
+	if err != nil {
+		return gocv.Mat{}, err
+	}
+	defer stats.close()
+	pixels, mean, stddev, err := stats.data()
+	if err != nil {
+		return gocv.Mat{}, err
+	}
 
 	// Niblack threshold: T = mean + k * stddev
-	rows := floatImg.Rows()
-	cols := floatImg.Cols()
+	rows := gray.Rows()
+	cols := gray.Cols()
 
 	k := n.k()
-
-	meanPtr, _ := mean.DataPtrFloat32()
-	stddevPtr, _ := stddev.DataPtrFloat32()
-	floatPtr, _ := floatImg.DataPtrFloat32()
 
 	dst := gocv.NewMatWithSize(rows, cols, gocv.MatTypeCV8U)
 	dstPtr, _ := dst.DataPtrUint8()
 
 	for i := 0; i < rows*cols; i++ {
-		threshold := float64(meanPtr[i]) + k*float64(stddevPtr[i])
-		if float64(floatPtr[i]) > threshold {
+		threshold := float64(mean[i]) + k*float64(stddev[i])
+		if float64(pixels[i]) > threshold {
 			dstPtr[i] = 255
 		} else {
 			dstPtr[i] = 0
@@ -314,71 +229,35 @@ func (w *WolfThreshold) Apply(src gocv.Mat) (gocv.Mat, error) {
 	}
 
 	// Ensure grayscale
-	gray := src
-	needClose := false
-	if src.Channels() > 1 {
-		gray = gocv.NewMat()
-		gocv.CvtColor(src, &gray, gocv.ColorBGRToGray)
-		needClose = true
+	gray, release, err := asGray(src)
+	if err != nil {
+		return gocv.Mat{}, err
 	}
-	defer func() {
-		if needClose {
-			gray.Close()
-		}
-	}()
+	defer release()
 
-	// Convert to float32
-	floatImg := gocv.NewMat()
-	defer floatImg.Close()
-	gray.ConvertTo(&floatImg, gocv.MatTypeCV32F)
-
-	windowSize := w.windowSize()
-	kSize := image.Point{X: windowSize, Y: windowSize}
-
-	// Calculate local mean
-	mean := gocv.NewMat()
-	defer mean.Close()
-	gocv.BoxFilter(floatImg, &mean, int(gocv.MatTypeCV32F), kSize)
-
-	// Calculate local mean of squares
-	squared := gocv.NewMat()
-	defer squared.Close()
-	gocv.Multiply(floatImg, floatImg, &squared)
-
-	meanSq := gocv.NewMat()
-	defer meanSq.Close()
-	gocv.BoxFilter(squared, &meanSq, int(gocv.MatTypeCV32F), kSize)
-
-	// Variance and stddev
-	meanSquared := gocv.NewMat()
-	defer meanSquared.Close()
-	gocv.Multiply(mean, mean, &meanSquared)
-
-	variance := gocv.NewMat()
-	defer variance.Close()
-	gocv.Subtract(meanSq, meanSquared, &variance)
-
-	stddev := gocv.NewMat()
-	defer stddev.Close()
-	gocv.Pow(variance, 0.5, &stddev)
+	stats, err := computeLocalStats(gray, w.windowSize())
+	if err != nil {
+		return gocv.Mat{}, err
+	}
+	defer stats.close()
+	pixels, mean, stddev, err := stats.data()
+	if err != nil {
+		return gocv.Mat{}, err
+	}
 
 	// Find global min gray and max stddev
-	rows := floatImg.Rows()
-	cols := floatImg.Cols()
-
-	floatPtr, _ := floatImg.DataPtrFloat32()
-	stddevPtr, _ := stddev.DataPtrFloat32()
-	meanPtr, _ := mean.DataPtrFloat32()
+	rows := gray.Rows()
+	cols := gray.Cols()
 
 	minGray := float64(math.MaxFloat32)
 	maxStddev := float64(0)
 
 	for i := 0; i < rows*cols; i++ {
-		if float64(floatPtr[i]) < minGray {
-			minGray = float64(floatPtr[i])
+		if float64(pixels[i]) < minGray {
+			minGray = float64(pixels[i])
 		}
-		if float64(stddevPtr[i]) > maxStddev {
-			maxStddev = float64(stddevPtr[i])
+		if float64(stddev[i]) > maxStddev {
+			maxStddev = float64(stddev[i])
 		}
 	}
 
@@ -392,11 +271,11 @@ func (w *WolfThreshold) Apply(src gocv.Mat) (gocv.Mat, error) {
 	dstPtr, _ := dst.DataPtrUint8()
 
 	for i := 0; i < rows*cols; i++ {
-		m := float64(meanPtr[i])
-		sd := float64(stddevPtr[i])
+		m := float64(mean[i])
+		sd := float64(stddev[i])
 		threshold := m + k*(m-minGray)*(sd/maxStddev-1.0)
 
-		if float64(floatPtr[i]) > threshold {
+		if float64(pixels[i]) > threshold {
 			dstPtr[i] = 255
 		} else {
 			dstPtr[i] = 0
