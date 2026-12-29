@@ -27,10 +27,10 @@ var (
 // (e.g. from the gqreader-benchmark companion project) without modifying
 // the source.
 //
-//   QREADER_DATASET_DIR  path to the Dataset-QR-2020 directory
-//                        (default: testdata/Dataset-QR-2020)
-//   QREADER_MODEL_PATH   path to qrdet-s.onnx
-//                        (default: qrdet/models/qrdet-s.onnx)
+//	QREADER_DATASET_DIR  path to the Dataset-QR-2020 directory
+//	                     (default: testdata/Dataset-QR-2020)
+//	QREADER_MODEL_PATH   path to qrdet-s.onnx
+//	                     (default: qrdet/models/qrdet-s.onnx)
 var (
 	datasetDir = envOrDefault("QREADER_DATASET_DIR", "testdata/Dataset-QR-2020")
 	modelPath  = envOrDefault("QREADER_MODEL_PATH", "qrdet/models/qrdet-s.onnx")
@@ -195,8 +195,8 @@ func TestDatasetDecodeAll(t *testing.T) {
 	}
 
 	type testCase struct {
-		stem    string
-		imgPath string
+		stem     string
+		imgPath  string
 		expected []string
 	}
 

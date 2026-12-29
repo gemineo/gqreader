@@ -181,7 +181,7 @@ func TensorRTProviderConfig() ProviderConfig {
 	return ProviderConfig{
 		Provider: ProviderTensorRT,
 		TensorRTOptions: map[string]string{
-			"trt_fp16_enable":       "1",
+			"trt_fp16_enable":         "1",
 			"trt_engine_cache_enable": "1",
 		},
 		GraphOptimization: ort.GraphOptimizationLevelEnableAll,

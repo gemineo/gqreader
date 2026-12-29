@@ -94,8 +94,8 @@ func (p *Pipeline[T]) Process(ctx context.Context, src gocv.Mat, detect DetectFu
 
 	// Expand variant strategies into individual tasks
 	type task struct {
-		strategy Strategy
-		variant  string // Empty for non-variant strategies
+		strategy  Strategy
+		variant   string          // Empty for non-variant strategies
 		variantFn func() gocv.Mat // Returns preprocessed image for variant
 	}
 

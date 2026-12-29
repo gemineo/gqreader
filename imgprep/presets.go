@@ -247,7 +247,7 @@ var _ VariantGenerator = (*rotationWithPreprocess)(nil)
 //  1. identity          — original color image; let the decoder handle it as-is
 //  2. inversion         — bitwise NOT for white-on-black QR codes
 //  3. grayscale         — raw gray; lets ZBar use its own adaptive binarisation
-//                         (critical for curved surfaces and uneven lighting)
+//     (critical for curved surfaces and uneven lighting)
 //  4. gray_otsu         — grayscale → Otsu global threshold
 //  5. sharpen_gray_blur3 — sharpen → grayscale → GaussianBlur(3)
 //
@@ -277,7 +277,7 @@ func QRDecodeStrategies() []Strategy {
 // when QRDecodeStrategies fails to produce a result. They cover less common cases
 // that the primary set does not handle:
 //  1. gray_otsu_blur5   — grayscale → Otsu → GaussianBlur(5); recovers images that need
-//                         smoothing after binarisation (previously in the primary set)
+//     smoothing after binarisation (previously in the primary set)
 //  2. high_contrast     — grayscale → CLAHE(4.0) → AdaptiveThreshold; targets low-contrast images
 //  3. gray_blur5        — grayscale → GaussianBlur(5), no binarisation
 //  4. gray_blur7        — grayscale → GaussianBlur(7), stronger blur

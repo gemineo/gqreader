@@ -164,11 +164,11 @@ func main() {
 // outputJSON prints detection results as JSON to stdout.
 func outputJSON(detections []qrdet.Detection) {
 	type jsonDetection struct {
-		Index       int          `json:"index"`
-		Confidence  float32      `json:"confidence"`
-		BBoxXYXY    [4]float32   `json:"bbox_xyxy"`
-		CenterXY    [2]float32   `json:"center_xy"`
-		WidthHeight [2]float32   `json:"width_height"`
+		Index       int           `json:"index"`
+		Confidence  float32       `json:"confidence"`
+		BBoxXYXY    [4]float32    `json:"bbox_xyxy"`
+		CenterXY    [2]float32    `json:"center_xy"`
+		WidthHeight [2]float32    `json:"width_height"`
 		QuadXY      [4][2]float32 `json:"quad_xy"`
 	}
 
@@ -195,10 +195,10 @@ func outputJSON(detections []qrdet.Detection) {
 // drawDetections draws bounding boxes and quadrilaterals on the image.
 func drawDetections(img *gocv.Mat, detections []qrdet.Detection) {
 	// Colors
-	bboxColor := color.RGBA{R: 0, G: 255, B: 0, A: 255}      // Green for bbox
-	quadColor := color.RGBA{R: 0, G: 128, B: 255, A: 255}    // Blue for quad
-	textColor := color.RGBA{R: 255, G: 255, B: 255, A: 255}  // White for text
-	bgColor := color.RGBA{R: 0, G: 0, B: 0, A: 255}          // Black background for text
+	bboxColor := color.RGBA{R: 0, G: 255, B: 0, A: 255}     // Green for bbox
+	quadColor := color.RGBA{R: 0, G: 128, B: 255, A: 255}   // Blue for quad
+	textColor := color.RGBA{R: 255, G: 255, B: 255, A: 255} // White for text
+	bgColor := color.RGBA{R: 0, G: 0, B: 0, A: 255}         // Black background for text
 
 	for i, det := range detections {
 		bbox := det.BBox()

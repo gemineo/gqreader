@@ -149,12 +149,12 @@ func printResults(results []gqreader.QRResult) {
 
 func printJSON(results []gqreader.QRResult) {
 	type jsonResult struct {
-		Index      int          `json:"index"`
-		Content    string       `json:"content,omitempty"`
-		Decoded    bool         `json:"decoded"`
-		Confidence float32      `json:"confidence"`
-		Strategy   string       `json:"strategy,omitempty"`
-		BBoxXYXY   [4]float32   `json:"bbox_xyxy"`
+		Index      int           `json:"index"`
+		Content    string        `json:"content,omitempty"`
+		Decoded    bool          `json:"decoded"`
+		Confidence float32       `json:"confidence"`
+		Strategy   string        `json:"strategy,omitempty"`
+		BBoxXYXY   [4]float32    `json:"bbox_xyxy"`
 		QuadXY     [4][2]float32 `json:"quad_xy"`
 	}
 

@@ -133,17 +133,17 @@ func TestScaleImage(t *testing.T) {
 	img.SetTo(gocv.NewScalar(128, 128, 128, 0))
 
 	tests := []struct {
-		name       string
-		factor     float64
-		wantW      int
-		wantH      int
-		wantEmpty  bool
+		name      string
+		factor    float64
+		wantW     int
+		wantH     int
+		wantEmpty bool
 	}{
 		{"factor 1.0", 1.0, 200, 100, false},
 		{"factor 2.0", 2.0, 400, 200, false},
 		{"factor 0.5", 0.5, 100, 50, false},
-		{"too small", 0.1, 0, 0, true},    // 200*0.1=20 < 25
-		{"too large", 25.0, 0, 0, true},   // 200*25=5000 > 4096
+		{"too small", 0.1, 0, 0, true},  // 200*0.1=20 < 25
+		{"too large", 25.0, 0, 0, true}, // 200*25=5000 > 4096
 	}
 
 	for _, tt := range tests {
