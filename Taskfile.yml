@@ -234,6 +234,42 @@ tasks:
     cmds:
       - go fmt ./...
 
+  fmt:check:
+    desc: Fail if any Go file is not formatted
+    cmds:
+      - test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+
+  fix:
+    desc: Apply go fix modernizations
+    cmds:
+      - go fix ./...
+      - go fix -tags integration ./...
+
+  fix:check:
+    desc: Fail if go fix has pending modernizations
+    cmds:
+      - go fix -diff ./...
+      - go fix -diff -tags integration ./...
+
+  vet:
+    desc: Run go vet, integration tests included
+    cmds:
+      - go vet ./...
+      - go vet -tags integration ./...
+
+  check:
+    desc: Local quality gate (format, go fix, vet, unit tests)
+    cmds:
+      - task: fmt:check
+      - task: fix:check
+      - task: vet
+      - task: test
+
+  ci:
+    desc: CI quality gate (same checks as the local gate)
+    cmds:
+      - task: check
+
   # ---------------------------------------------------------------------------
   # Cleanup
   # ---------------------------------------------------------------------------
