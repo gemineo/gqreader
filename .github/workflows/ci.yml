@@ -26,7 +26,16 @@ jobs:
         with:
           persist-credentials: false
       - name: Install zbar
-        run: apt-get update && apt-get install -y --no-install-recommends libzbar-dev pkg-config
+        # libzbar-dev depends on the ImageMagick headers, which zbar.h does not
+        # need and which are gone from the image's Debian release: unpack it
+        # without its dependencies.
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libzbar0 pkg-config
+          cd "$(mktemp -d)"
+          apt-get download libzbar-dev
+          dpkg -x libzbar-dev_*.deb /
+          pkg-config --modversion zbar opencv4
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
