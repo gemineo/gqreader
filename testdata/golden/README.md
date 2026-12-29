@@ -10,7 +10,9 @@ Regenerate with (requires OpenCV 4, see `Taskfile.yml`):
 task golden
 ```
 
-Output is deterministic: two runs differ only in `summary.json#generated_at`.
+Two runs of the same code give the same detections and decoded contents. Only
+`summary.json#generated_at` and, for a few codes on the dense `QR6` sheets,
+`results[].strategy` may differ.
 
 ## Files
 
@@ -57,4 +59,4 @@ Output is deterministic: two runs differ only in `summary.json#generated_at`.
 - `strategy` documents which path succeeded in Go; a port may legitimately
   succeed through a different strategy.
 - The primary acceptance criterion is `passed` per image and the aggregate
-  98/99 images, 560/595 QR codes (only QR3q fails).
+  99/99 images, 595/595 QR codes.

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-06T22:34:32Z",
-  "git_commit": "c0f50df40eff7950fe99cb8ac483044cc08476fc",
+  "generated_at": "2026-12-29T13:25:48Z",
+  "git_commit": "1b4894695f590b2691caeb7c741f98f0c2ecae59",
   "versions": {
-    "go": "go1.27.3",
+    "go": "go1.27.5",
     "gocv": "0.42.0",
-    "onnxruntime": "1.31.1",
+    "onnxruntime": "1.32.0",
     "opencv": "4.14.0",
     "zbar": "0.23.95"
   },
