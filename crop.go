@@ -10,7 +10,8 @@ import (
 )
 
 // cropBBox extracts the axis-aligned bounding box region from the image.
-// The returned Mat is a new allocation owned by the caller.
+// The returned Mat is a new allocation owned by the caller. It is empty when
+// the box is degenerate or the crop fails.
 func cropBBox(img gocv.Mat, det qrdet.Detection) gocv.Mat {
 	bbox := det.BBox()
 	x1 := clampInt(int(bbox[0]), 0, img.Cols())
@@ -27,13 +28,17 @@ func cropBBox(img gocv.Mat, det qrdet.Detection) gocv.Mat {
 	defer roi.Close()
 
 	dst := gocv.NewMat()
-	roi.CopyTo(&dst)
+	if err := roi.CopyTo(&dst); err != nil {
+		dst.Close()
+		return gocv.NewMat()
+	}
 	return dst
 }
 
 // cropPerspective extracts a perspective-corrected crop using the padded quad.
 // Maps the quad corners to a square via WarpPerspective.
-// The returned Mat is a new allocation owned by the caller.
+// The returned Mat is a new allocation owned by the caller. It is empty when
+// the quad is degenerate or the warp fails.
 func cropPerspective(img gocv.Mat, det qrdet.Detection) gocv.Mat {
 	quad := det.PaddedQuad()
 
@@ -80,7 +85,10 @@ func cropPerspective(img gocv.Mat, det qrdet.Detection) gocv.Mat {
 	defer transform.Close()
 
 	dst := gocv.NewMat()
-	gocv.WarpPerspective(img, &dst, transform, image.Pt(side, side))
+	if err := gocv.WarpPerspective(img, &dst, transform, image.Pt(side, side)); err != nil {
+		dst.Close()
+		return gocv.NewMat()
+	}
 	return dst
 }
 

@@ -265,7 +265,9 @@ func maskToPolygon(
 	upH := int(float32(mask.Rows()) * invScale)
 	upsampled := gocv.NewMat()
 	defer upsampled.Close()
-	gocv.Resize(mask, &upsampled, image.Pt(upW, upH), 0, 0, gocv.InterpolationNearestNeighbor)
+	if err := gocv.Resize(mask, &upsampled, image.Pt(upW, upH), 0, 0, gocv.InterpolationNearestNeighbor); err != nil {
+		return bboxFallback()
+	}
 
 	// Find contours — same algorithm as Python's cv2.findContours
 	contours := gocv.FindContours(upsampled, gocv.RetrievalExternal, gocv.ChainApproxSimple)

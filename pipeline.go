@@ -134,11 +134,15 @@ func tryDecode(decoder qrdecode.Decoder, img gocv.Mat, strategy string) (string,
 }
 
 // scaleImage resizes an image by the given factor.
-// Returns an empty Mat if the result would be too small or too large.
+// Returns an empty Mat if the result would be too small or too large, or if
+// the resize fails.
 func scaleImage(src gocv.Mat, factor float64) gocv.Mat {
 	if factor == 1.0 {
 		dst := gocv.NewMat()
-		src.CopyTo(&dst)
+		if err := src.CopyTo(&dst); err != nil {
+			dst.Close()
+			return gocv.NewMat()
+		}
 		return dst
 	}
 
@@ -153,7 +157,10 @@ func scaleImage(src gocv.Mat, factor float64) gocv.Mat {
 	}
 
 	dst := gocv.NewMat()
-	gocv.Resize(src, &dst, image.Pt(newW, newH), 0, 0, gocv.InterpolationCubic)
+	if err := gocv.Resize(src, &dst, image.Pt(newW, newH), 0, 0, gocv.InterpolationCubic); err != nil {
+		dst.Close()
+		return gocv.NewMat()
+	}
 	return dst
 }
 

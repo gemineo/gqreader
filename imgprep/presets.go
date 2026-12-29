@@ -255,9 +255,7 @@ var _ VariantGenerator = (*rotationWithPreprocess)(nil)
 func QRDecodeStrategies() []Strategy {
 	return []Strategy{
 		NewStrategyFunc("identity", func(src gocv.Mat) (gocv.Mat, error) {
-			dst := gocv.NewMat()
-			src.CopyTo(&dst)
-			return dst, nil
+			return copyMat(src)
 		}),
 		&Inversion{},
 		&Grayscale{},

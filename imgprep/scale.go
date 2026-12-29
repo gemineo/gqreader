@@ -55,9 +55,7 @@ func (s *ScaleVariants) Apply(src gocv.Mat) (gocv.Mat, error) {
 		return mat, nil
 	}
 	// No valid scale, return a copy
-	dst := gocv.NewMat()
-	src.CopyTo(&dst)
-	return dst, nil
+	return copyMat(src)
 }
 
 // Variants returns an iterator over scaled image variants.
@@ -79,8 +77,12 @@ func (s *ScaleVariants) Variants(src gocv.Mat) iter.Seq2[string, gocv.Mat] {
 				continue
 			}
 
-			dst := gocv.NewMat()
-			gocv.Resize(src, &dst, image.Pt(newW, newH), 0, 0, gocv.InterpolationCubic)
+			dst, err := newMat("resize", func(dst *gocv.Mat) error {
+				return gocv.Resize(src, dst, image.Pt(newW, newH), 0, 0, gocv.InterpolationCubic)
+			})
+			if err != nil {
+				continue // Skip failed variants
+			}
 
 			name := fmt.Sprintf("scale_%.2f", factor)
 			if !yield(name, dst) {

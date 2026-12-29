@@ -49,7 +49,7 @@ func (s *Sharpen) Apply(src gocv.Mat) (gocv.Mat, error) {
 	kernel.SetFloatAt(2, 1, neg)
 	kernel.SetFloatAt(2, 2, neg)
 
-	dst := gocv.NewMat()
-	gocv.Filter2D(src, &dst, -1, kernel, image.Pt(-1, -1), 0, gocv.BorderDefault)
-	return dst, nil
+	return newMat("sharpen", func(dst *gocv.Mat) error {
+		return gocv.Filter2D(src, dst, -1, kernel, image.Pt(-1, -1), 0, gocv.BorderDefault)
+	})
 }

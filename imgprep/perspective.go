@@ -29,9 +29,7 @@ func (p *PerspectiveCorrection) Apply(src gocv.Mat) (gocv.Mat, error) {
 	// Compute output size from quad dimensions
 	side := p.outputSize()
 	if side < 1 {
-		dst := gocv.NewMat()
-		src.CopyTo(&dst)
-		return dst, nil
+		return copyMat(src)
 	}
 
 	// Source points (quad corners)
@@ -56,9 +54,9 @@ func (p *PerspectiveCorrection) Apply(src gocv.Mat) (gocv.Mat, error) {
 	transform := gocv.GetPerspectiveTransform2f(srcPts, dstPts)
 	defer transform.Close()
 
-	dst := gocv.NewMat()
-	gocv.WarpPerspective(src, &dst, transform, image.Pt(side, side))
-	return dst, nil
+	return newMat("perspective warp", func(dst *gocv.Mat) error {
+		return gocv.WarpPerspective(src, dst, transform, image.Pt(side, side))
+	})
 }
 
 // outputSize computes the side length for the rectified square output.

@@ -55,7 +55,9 @@ func preprocessImage(img gocv.Mat, targetSize int) ([]float32, *letterboxInfo, e
 	// Resize the image
 	resized := gocv.NewMat()
 	defer resized.Close()
-	gocv.Resize(img, &resized, image.Point{X: newWidth, Y: newHeight}, 0, 0, gocv.InterpolationLinear)
+	if err := gocv.Resize(img, &resized, image.Point{X: newWidth, Y: newHeight}, 0, 0, gocv.InterpolationLinear); err != nil {
+		return nil, nil, fmt.Errorf("resize image: %w", err)
+	}
 
 	// Calculate padding to center the image
 	padLeft := (targetSize - newWidth) / 2
@@ -67,18 +69,24 @@ func preprocessImage(img gocv.Mat, targetSize int) ([]float32, *letterboxInfo, e
 	letterboxed := gocv.NewMat()
 	defer letterboxed.Close()
 	grayPadding := color.RGBA{R: 114, G: 114, B: 114, A: 0}
-	gocv.CopyMakeBorder(resized, &letterboxed, padTop, padBottom, padLeft, padRight,
-		gocv.BorderConstant, grayPadding)
+	if err := gocv.CopyMakeBorder(resized, &letterboxed, padTop, padBottom, padLeft, padRight,
+		gocv.BorderConstant, grayPadding); err != nil {
+		return nil, nil, fmt.Errorf("pad image: %w", err)
+	}
 
 	// Convert BGR to RGB
 	rgb := gocv.NewMat()
 	defer rgb.Close()
-	gocv.CvtColor(letterboxed, &rgb, gocv.ColorBGRToRGB)
+	if err := gocv.CvtColor(letterboxed, &rgb, gocv.ColorBGRToRGB); err != nil {
+		return nil, nil, fmt.Errorf("convert to RGB: %w", err)
+	}
 
 	// Convert to float32 in-place, then normalize to [0, 1].
 	floatImg := gocv.NewMat()
 	defer floatImg.Close()
-	rgb.ConvertTo(&floatImg, gocv.MatTypeCV32FC3)
+	if err := rgb.ConvertTo(&floatImg, gocv.MatTypeCV32FC3); err != nil {
+		return nil, nil, fmt.Errorf("convert to float: %w", err)
+	}
 	floatImg.DivideFloat(255.0)
 
 	// Rearrange from HWC (OpenCV) to CHW (ONNX).
