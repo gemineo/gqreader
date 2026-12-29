@@ -1,6 +1,7 @@
 # gQReader — Go QR Code Detection & Decoding Library
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/gemineo/gqreader.svg)](https://pkg.go.dev/github.com/gemineo/gqreader)
+[![CI](https://github.com/gemineo/gqreader/actions/workflows/ci.yml/badge.svg)](https://github.com/gemineo/gqreader/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL%203.0-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 
 > ⚠️ **Work in progress — API unstable**
@@ -358,6 +359,7 @@ QREADER_PROVIDER=coreml task bench-env # CoreML only
 
 task fmt                # gofmt
 task lint               # golangci-lint
+task check              # format, go fix, vet, lint and unit tests (same gate as CI)
 task clean              # Remove build artefacts
 task clean-all          # Remove artefacts + models + Python venv
 ```

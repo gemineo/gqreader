@@ -258,11 +258,12 @@ tasks:
       - go vet -tags integration ./...
 
   check:
-    desc: Local quality gate (format, go fix, vet, unit tests)
+    desc: Local quality gate (format, go fix, vet, lint, unit tests)
     cmds:
       - task: fmt:check
       - task: fix:check
       - task: vet
+      - task: lint
       - task: test
 
   ci:
