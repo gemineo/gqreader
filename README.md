@@ -66,8 +66,8 @@ QR codes read, with false reads in parentheses:
 
 | Dataset | gQReader `DefaultConfig` | Python QReader 3.16 | ZBar alone |
 |---------|--------------------------|---------------------|------------|
-| BoofCV QR v3 | **1176/1258** (0) | 941/1258 (0) | 683/1258 (4) |
-| BarBeR, QR codes only | **1241/1370** (0) | 1228/1370 (0) | 875/1370 (1) |
+| BoofCV QR v3 | **1177/1258** (0) | 941/1258 (0) | 683/1258 (4) |
+| BarBeR, QR codes only | **1269/1370** (0) | 1228/1370 (0) | 875/1370 (1) |
 | ZXing blackbox | **171/180** (0) | 157/180 (8) | 148/180 (9) |
 | zxing-cpp samples | **65/70** (0) | 54/70 (10) | 41/70 (8) |
 
@@ -87,7 +87,7 @@ The execution provider only affects speed: CPU and CoreML read the same number o
 
 ## Performance Summary (Apple M3 Pro)
 
-Time per image on Dataset-QR-2020, including image loading:
+Time per image on Dataset-QR-2020, including image loading, measured on 2026-11-07:
 
 | Configuration | Mean | Median | p95 | Mean vs. Python QReader |
 |--------------|------|--------|-----|-------------------------|
@@ -108,9 +108,12 @@ relative to the image.
 - **Timing**: wall-clock time of one read per image, after one untimed warm-up read. Runtimes differ
   between tools (see the tables), so the times do not compare the libraries on equal hardware:
   Python QReader ran on CPU, without GPU acceleration.
-- **Versions**: Dataset-QR-2020 was measured at commit `f7088b5`, the other datasets at `915be07`.
-  Both precede the tile edge fix (`cca6c45`), after which `DefaultConfig` still reads 595/595 on
-  CPU and CoreML; the other datasets and the timings have not been measured again.
+- **Versions**: the Dataset-QR-2020 table was measured on 2026-11-07 at commit `f7088b5`;
+  `DefaultConfig` still read 595/595 on 2026-12-29. gQReader's figures on the other datasets date
+  from 2026-12-29, at commit `cca6c45`; those of the other tools from 2026-11-07. Only accuracy was
+  measured on 2026-12-29: read times have not been measured again.
+- **Variation**: a few borderline codes depend on the versions of OpenCV and ONNX Runtime, so counts
+  can move by a code or two between installations.
 - **Annotations**: scores use corrected annotations where the published ones do not match the
   payload of the code. The corrections apply to every tool alike.
 
