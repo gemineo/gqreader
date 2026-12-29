@@ -242,7 +242,7 @@ func TestNMS_HighThreshold(t *testing.T) {
 // Benchmarks
 func BenchmarkNMS_10Boxes(b *testing.B) {
 	boxes := make([]ScoredBox, 10)
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		boxes[i] = ScoredBox{
 			Box: geometry.BBox{
 				X1: float32(i * 10),
@@ -263,7 +263,7 @@ func BenchmarkNMS_10Boxes(b *testing.B) {
 
 func BenchmarkNMS_100Boxes(b *testing.B) {
 	boxes := make([]ScoredBox, 100)
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		boxes[i] = ScoredBox{
 			Box: geometry.BBox{
 				X1: float32(i * 5),
@@ -284,7 +284,7 @@ func BenchmarkNMS_100Boxes(b *testing.B) {
 
 func BenchmarkSoftNMS_10Boxes(b *testing.B) {
 	boxes := make([]ScoredBox, 10)
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		boxes[i] = ScoredBox{
 			Box: geometry.BBox{
 				X1: float32(i * 10),

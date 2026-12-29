@@ -71,7 +71,7 @@ func fitQuadrilateral(polygon [][2]float32) (fitted, expanded [4][2]float32) {
 	if !quadIsSane(fittedF64, hull64) || !quadIsSane(expandedF64, hull64) {
 		// The refined lines intersect far from the symbol; keep the initial
 		// quad, whose corners are hull vertices, and expand that instead.
-		for i := 0; i < 4; i++ {
+		for i := range 4 {
 			j := (i + 1) % 4
 			lines[i] = lineFromPoints(initialQuad[i][0], initialQuad[i][1], initialQuad[j][0], initialQuad[j][1])
 		}
@@ -148,7 +148,7 @@ func findInitialQuad(simplified, hull [][2]float64, hullArea float64) [4][2]floa
 func finetuneLines(initialQuad [4][2]float64, polygon [][2]float64) [4]lineEq {
 	var initial [4]lineEq
 	side := 0.0
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		j := (i + 1) % 4
 		initial[i] = lineFromPoints(
 			initialQuad[i][0], initialQuad[i][1],
@@ -163,7 +163,7 @@ func finetuneLines(initialQuad [4][2]float64, polygon [][2]float64) [4]lineEq {
 	var groups [4][][2]float64
 	for _, pt := range dense {
 		best, bestDist := -1, maxDist
-		for li := 0; li < 4; li++ {
+		for li := range 4 {
 			if d := initial[li].distance(pt[0], pt[1]); d < bestDist {
 				best, bestDist = li, d
 			}
@@ -174,7 +174,7 @@ func finetuneLines(initialQuad [4][2]float64, polygon [][2]float64) [4]lineEq {
 	}
 
 	var fitted [4]lineEq
-	for li := 0; li < 4; li++ {
+	for li := range 4 {
 		pts := groups[li]
 		if len(pts) < 2 {
 			fitted[li] = initial[li]
@@ -190,7 +190,7 @@ func finetuneLines(initialQuad [4][2]float64, polygon [][2]float64) [4]lineEq {
 func densifyOutline(polygon [][2]float64, spacing float64) [][2]float64 {
 	n := len(polygon)
 	out := make([][2]float64, 0, 4*n)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		a := polygon[i]
 		b := polygon[(i+1)%n]
 		out = append(out, a)
@@ -275,7 +275,7 @@ func expandLines(lines [4]lineEq, hull [][2]float64) [4]lineEq {
 	cy /= float64(len(hull))
 
 	var expanded [4]lineEq
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		expanded[i] = lines[i]
 		centroidSign := signF64(expanded[i].position(cx, cy))
 		if centroidSign == 0 {
@@ -308,7 +308,7 @@ func expandLines(lines [4]lineEq, hull [][2]float64) [4]lineEq {
 // linesToQuad computes the 4 intersection points of consecutive line pairs.
 func linesToQuad(lines [4]lineEq) [4][2]float64 {
 	var quad [4][2]float64
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		j := (i + 1) % 4
 		if pt, ok := lines[i].intersect(lines[j]); ok {
 			quad[i] = pt
@@ -367,7 +367,7 @@ func polyArea(pts [][2]float64) float64 {
 		return 0
 	}
 	s := 0.0
-	for i := 0; i < n; i++ {
+	for i := range n {
 		j := (i + 1) % n
 		s += pts[i][0]*pts[j][1] - pts[j][0]*pts[i][1]
 	}
@@ -597,7 +597,7 @@ func nelderMead3(fn func([3]float64) float64, x0 [3]float64, maxIter int) [3]flo
 
 	var s [4][3]float64
 	s[0] = x0
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		s[i+1] = x0
 		if math.Abs(x0[i]) > 1e-6 {
 			s[i+1][i] *= 1.05
@@ -611,7 +611,7 @@ func nelderMead3(fn func([3]float64) float64, x0 [3]float64, maxIter int) [3]flo
 		fv[i] = fn(s[i])
 	}
 
-	for iter := 0; iter < maxIter; iter++ {
+	for range maxIter {
 		// Sort by function value
 		idx := [4]int{0, 1, 2, 3}
 		sort.Slice(idx[:], func(a, b int) bool { return fv[idx[a]] < fv[idx[b]] })
@@ -625,8 +625,8 @@ func nelderMead3(fn func([3]float64) float64, x0 [3]float64, maxIter int) [3]flo
 
 		// Centroid of the 3 best vertices
 		var c [3]float64
-		for i := 0; i < 3; i++ {
-			for d := 0; d < 3; d++ {
+		for i := range 3 {
+			for d := range 3 {
 				c[d] += s[i][d]
 			}
 		}
@@ -672,7 +672,7 @@ func nelderMead3(fn func([3]float64) float64, x0 [3]float64, maxIter int) [3]flo
 
 		// Shrink toward best
 		for i := 1; i < 4; i++ {
-			for d := 0; d < 3; d++ {
+			for d := range 3 {
 				s[i][d] = s[0][d] + sigma*(s[i][d]-s[0][d])
 			}
 			fv[i] = fn(s[i])
@@ -718,7 +718,7 @@ func orderClockwiseF64(quad [4][2]float64) [4][2]float64 {
 	}
 
 	var result [4][2]float64
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		result[i] = pts[(startIdx+i)%4]
 	}
 	return result
@@ -748,12 +748,12 @@ func hullToQuadF64(hull [][2]float64) [4][2]float64 {
 			{p2[0] - nx, p2[1] - ny}, {p1[0] - nx, p1[1] - ny},
 		}
 	case 3:
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			q[i] = hull[i]
 		}
 		// Fourth point: midpoint of longest edge
 		var maxD float64
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			j := (i + 1) % 3
 			if d := distF64(hull[i], hull[j]); d > maxD {
 				maxD = d

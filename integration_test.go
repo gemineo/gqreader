@@ -221,7 +221,6 @@ func TestDatasetDecodeAll(t *testing.T) {
 	)
 
 	for _, tc := range cases {
-		tc := tc
 		t.Run(tc.stem, func(t *testing.T) {
 			results, err := sharedReader.DetectAndDecodeFile(tc.imgPath)
 			if err != nil {

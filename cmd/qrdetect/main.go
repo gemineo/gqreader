@@ -209,7 +209,7 @@ func drawDetections(img *gocv.Mat, detections []qrdet.Detection) {
 		gocv.Rectangle(img, rect, bboxColor, 2)
 
 		// Draw quadrilateral
-		for j := 0; j < 4; j++ {
+		for j := range 4 {
 			k := (j + 1) % 4
 			p1 := image.Pt(int(quad[j][0]), int(quad[j][1]))
 			p2 := image.Pt(int(quad[k][0]), int(quad[k][1]))
@@ -217,7 +217,7 @@ func drawDetections(img *gocv.Mat, detections []qrdet.Detection) {
 		}
 
 		// Draw corner points of quad
-		for j := 0; j < 4; j++ {
+		for j := range 4 {
 			center := image.Pt(int(quad[j][0]), int(quad[j][1]))
 			gocv.Circle(img, center, 4, quadColor, -1) // Filled circle
 		}

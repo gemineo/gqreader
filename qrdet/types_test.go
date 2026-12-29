@@ -233,7 +233,7 @@ func TestDetection_LargePolygon(t *testing.T) {
 	// Create a detection with a large polygon (many vertices)
 	polygonSize := 100
 	polygon := make([][2]float32, polygonSize)
-	for i := 0; i < polygonSize; i++ {
+	for i := range polygonSize {
 		polygon[i] = [2]float32{float32(i), float32(i)}
 	}
 

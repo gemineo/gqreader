@@ -9,12 +9,12 @@ import (
 // rsEncode appends nsym Reed-Solomon codewords to data (test helper).
 func rsEncode(data []byte, nsym int) []byte {
 	gen := []byte{1}
-	for i := 0; i < nsym; i++ {
+	for i := range nsym {
 		gen = polyMul(gen, []byte{1, gfPow2(i)})
 	}
 	msg := make([]byte, len(data)+nsym)
 	copy(msg, data)
-	for i := 0; i < len(data); i++ {
+	for i := range data {
 		coef := msg[i]
 		if coef == 0 {
 			continue
@@ -58,7 +58,7 @@ func TestRSDecodeRoundTrip(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			for trial := 0; trial < 20; trial++ {
+			for trial := range 20 {
 				data := make([]byte, tc.dataLen)
 				rng.Read(data)
 				msg := rsEncode(data, tc.nsym)

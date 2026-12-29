@@ -79,8 +79,8 @@ func TestNewImageFromRaw_Errors(t *testing.T) {
 func TestNewImageFromBytes(t *testing.T) {
 	// Create a valid PNG in memory
 	img := image.NewNRGBA(image.Rect(0, 0, 50, 30))
-	for y := 0; y < 30; y++ {
-		for x := 0; x < 50; x++ {
+	for y := range 30 {
+		for x := range 50 {
 			img.Set(x, y, color.NRGBA{R: 200, G: 150, B: 100, A: 255})
 		}
 	}

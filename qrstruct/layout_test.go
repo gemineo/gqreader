@@ -107,7 +107,7 @@ func TestDecodeMatrixFixtures(t *testing.T) {
 			flips := blocks[0].EC / 2
 			corrupted := make([]uint8, len(bits))
 			copy(corrupted, bits)
-			for i := 0; i < flips; i++ {
+			for i := range flips {
 				p := l.dataPos[i*8*len(blocks)]
 				corrupted[p[0]*n+p[1]] ^= 1
 			}

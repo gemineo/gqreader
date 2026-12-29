@@ -143,10 +143,7 @@ func buildSessionOptions(pc ProviderConfig) (*ort.SessionOptions, error) {
 	// Intra-op threads: 0 means auto-select.
 	numThreads := pc.IntraOpThreads
 	if numThreads <= 0 {
-		numThreads = runtime.NumCPU()
-		if numThreads > 4 {
-			numThreads = 4
-		}
+		numThreads = min(runtime.NumCPU(), 4)
 	}
 	if err := options.SetIntraOpNumThreads(numThreads); err != nil {
 		options.Destroy()

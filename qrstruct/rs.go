@@ -18,7 +18,7 @@ var (
 
 func init() {
 	x := 1
-	for i := 0; i < 255; i++ {
+	for i := range 255 {
 		gfExp[i] = byte(x)
 		gfLog[x] = byte(i)
 		x <<= 1
@@ -99,7 +99,7 @@ func polyEval(p []byte, x byte) byte {
 // index i holds S_i for i >= 1.
 func rsSyndromes(msg []byte, nsym int) []byte {
 	synd := make([]byte, nsym+1)
-	for i := 0; i < nsym; i++ {
+	for i := range nsym {
 		synd[i+1] = polyEval(msg, gfPow2(i))
 	}
 	return synd
@@ -171,7 +171,7 @@ func rsFindErrors(errLoc []byte, nmess int) ([]int, error) {
 		rev[len(errLoc)-1-i] = c
 	}
 	var pos []int
-	for i := 0; i < nmess; i++ {
+	for i := range nmess {
 		if polyEval(rev, gfPow2(i)) == 0 {
 			pos = append(pos, nmess-1-i)
 		}

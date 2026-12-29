@@ -24,10 +24,7 @@ func tileOrigins(n, size int, overlap float32) []int {
 	if size <= 0 || n <= size {
 		return []int{0}
 	}
-	stride := int(float32(size) * (1 - overlap))
-	if stride < 1 {
-		stride = 1
-	}
+	stride := max(int(float32(size)*(1-overlap)), 1)
 	var out []int
 	for pos := 0; pos+size < n; pos += stride {
 		out = append(out, pos)
@@ -96,7 +93,7 @@ func offsetDetection(det Detection, dx, dy float32, fullW, fullH int) Detection 
 		polygon[i] = [2]float32{p[0] + dx, p[1] + dy}
 	}
 	var quad, padded [4][2]float32
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		quad[i] = [2]float32{det.QuadXY[i][0] + dx, det.QuadXY[i][1] + dy}
 		padded[i] = [2]float32{det.PaddedQuadXY[i][0] + dx, det.PaddedQuadXY[i][1] + dy}
 	}

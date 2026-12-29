@@ -208,7 +208,7 @@ func saveAnnotated(inputPath, outputPath string, results []gqreader.QRResult) {
 		gocv.Rectangle(&img, rect, bc, 2)
 
 		// Draw quad
-		for j := 0; j < 4; j++ {
+		for j := range 4 {
 			k := (j + 1) % 4
 			p1 := image.Pt(int(det.QuadXY[j][0]), int(det.QuadXY[j][1]))
 			p2 := image.Pt(int(det.QuadXY[k][0]), int(det.QuadXY[k][1]))

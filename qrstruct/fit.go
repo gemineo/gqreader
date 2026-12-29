@@ -108,7 +108,7 @@ func (e *evaluator) normalised(score float64) float64 {
 // sideLength returns the mean edge length of the quad in pixels.
 func sideLength(q Quad) float64 {
 	s := 0.0
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		a, b := q[i], q[(i+1)%4]
 		s += math.Hypot(b.X-a.X, b.Y-a.Y)
 	}
@@ -179,8 +179,8 @@ func (e *evaluator) descent(q Quad, surf Surface, stepFracs []float64, lambda fl
 		step := math.Max(0.1, side*frac)
 		for improved := true; improved; {
 			improved = false
-			for i := 0; i < 4; i++ {
-				for axis := 0; axis < 2; axis++ {
+			for i := range 4 {
+				for axis := range 2 {
 					for _, sgn := range []float64{-1, 1} {
 						cand := q
 						if axis == 0 {

@@ -54,14 +54,14 @@ func homography(n float64, q Quad) [9]float64 {
 	src := [4]Point{{0, 0}, {n, 0}, {n, n}, {0, n}}
 	// Solve the 8x8 system for h11..h32 (h33 = 1).
 	var a [8][9]float64
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		sx, sy := src[i].X, src[i].Y
 		dx, dy := q[i].X, q[i].Y
 		a[2*i] = [9]float64{sx, sy, 1, 0, 0, 0, -dx * sx, -dx * sy, dx}
 		a[2*i+1] = [9]float64{0, 0, 0, sx, sy, 1, -dy * sx, -dy * sy, dy}
 	}
 	// Gaussian elimination with partial pivoting.
-	for col := 0; col < 8; col++ {
+	for col := range 8 {
 		piv := col
 		for r := col + 1; r < 8; r++ {
 			if math.Abs(a[r][col]) > math.Abs(a[piv][col]) {
@@ -73,7 +73,7 @@ func homography(n float64, q Quad) [9]float64 {
 		if math.Abs(p) < 1e-12 {
 			continue
 		}
-		for r := 0; r < 8; r++ {
+		for r := range 8 {
 			if r == col {
 				continue
 			}
@@ -87,7 +87,7 @@ func homography(n float64, q Quad) [9]float64 {
 		}
 	}
 	var h [9]float64
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		if a[i][i] != 0 {
 			h[i] = a[i][8] / a[i][i]
 		}
@@ -111,7 +111,7 @@ func newSampler(img *image.Gray, n int, subSamples int, spread float64) *sampler
 	if subSamples <= 1 {
 		s.offsets = []float64{0}
 	} else {
-		for i := 0; i < subSamples; i++ {
+		for i := range subSamples {
 			s.offsets = append(s.offsets, -spread+2*spread*float64(i)/float64(subSamples-1))
 		}
 	}
@@ -174,8 +174,8 @@ func (s *sampler) values(q Quad, surf Surface) []float32 {
 	}
 	half := nf / 2
 	inv := 1 / float32(len(s.offsets)*len(s.offsets))
-	for r := 0; r < n; r++ {
-		for c := 0; c < n; c++ {
+	for r := range n {
+		for c := range n {
 			var acc float32
 			for _, dv := range s.offsets {
 				for _, du := range s.offsets {

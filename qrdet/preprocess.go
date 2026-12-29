@@ -127,7 +127,7 @@ func matToCHW(img gocv.Mat) ([]float32, error) {
 	}()
 
 	// Copy each channel to the output
-	for c := 0; c < channels; c++ {
+	for c := range channels {
 		channelData, err := channelMats[c].DataPtrFloat32()
 		if err != nil {
 			return nil, fmt.Errorf("failed to get channel %d data: %w", c, err)

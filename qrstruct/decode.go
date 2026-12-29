@@ -205,7 +205,7 @@ func (e *evaluator) decodeBoth(q Quad, surf Surface, tryMirror bool) (*Result, b
 func parallelFor(n, workers int, fn func(i int)) {
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, max(1, workers))
-	for i := 0; i < n; i++ {
+	for i := range n {
 		wg.Add(1)
 		sem <- struct{}{}
 		go func(i int) {
@@ -225,7 +225,7 @@ func identify(img *image.Gray, quad Quad, side float64, opts Options) []hypothes
 		if side/float64(SymbolSize(v)) < opts.MinModulePx {
 			break
 		}
-		for rot := 0; rot < 4; rot++ {
+		for rot := range 4 {
 			hyps = append(hyps, hypothesis{version: v, rotation: rot, quads: []Quad{quad.rotate(rot)}})
 		}
 	}
@@ -316,7 +316,7 @@ func (e *evaluator) decode(q Quad, surf Surface) (*Result, error) {
 	rel := make([]float32, len(cw))
 	for i := range cw {
 		m := float32(math.MaxFloat32)
-		for b := 0; b < 8; b++ {
+		for b := range 8 {
 			p := l.dataPos[i*8+b]
 			d := vals[p[0]*n+p[1]] - t
 			if d < 0 {

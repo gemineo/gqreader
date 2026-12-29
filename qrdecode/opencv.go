@@ -50,12 +50,9 @@ func (d *OpenCVDecoder) Decode(img gocv.Mat) ([]DecodedQR, error) {
 	// Points Mat is typically 1x4 CV_32FC2 (4 points, 2 floats each = 8 floats total).
 	if !points.Empty() {
 		if data, err := points.DataPtrFloat32(); err == nil && len(data) >= 8 {
-			numPoints := len(data) / 2
-			if numPoints > 4 {
-				numPoints = 4
-			}
+			numPoints := min(len(data)/2, 4)
 			result.Points = make([][2]float32, numPoints)
-			for i := 0; i < numPoints; i++ {
+			for i := range numPoints {
 				result.Points[i] = [2]float32{data[i*2], data[i*2+1]}
 			}
 		}

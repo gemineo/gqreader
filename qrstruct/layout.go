@@ -125,7 +125,7 @@ func buildLayout(version int) *Layout {
 	}
 
 	// Format information (two copies) and the always-dark module.
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		l.fmtPos1[i] = [2]int{i, 8}
 	}
 	l.fmtPos1[6] = [2]int{7, 8}
@@ -134,13 +134,13 @@ func buildLayout(version int) *Layout {
 	for i := 9; i < 15; i++ {
 		l.fmtPos1[i] = [2]int{8, 14 - i}
 	}
-	for i := 0; i < 8; i++ {
+	for i := range 8 {
 		l.fmtPos2[i] = [2]int{8, n - 1 - i}
 	}
 	for i := 8; i < 15; i++ {
 		l.fmtPos2[i] = [2]int{n - 15 + i, 8}
 	}
-	for i := 0; i < 15; i++ {
+	for i := range 15 {
 		l.isFunction[l.fmtPos1[i][0]*n+l.fmtPos1[i][1]] = true
 		l.isFunction[l.fmtPos2[i][0]*n+l.fmtPos2[i][1]] = true
 	}
@@ -150,7 +150,7 @@ func buildLayout(version int) *Layout {
 	// version is hypothesised, so it contributes to the fit score.
 	if version >= 7 {
 		bits := versionBits(version)
-		for i := 0; i < 18; i++ {
+		for i := range 18 {
 			v := int8((bits >> uint(i)) & 1)
 			set(i/3, n-11+i%3, v)
 			set(n-11+i%3, i/3, v)
@@ -164,12 +164,12 @@ func buildLayout(version int) *Layout {
 			right--
 		}
 		upward := ((right + 1) & 2) == 0
-		for vert := 0; vert < n; vert++ {
+		for vert := range n {
 			y := vert
 			if upward {
 				y = n - 1 - vert
 			}
-			for j := 0; j < 2; j++ {
+			for j := range 2 {
 				x := right - j
 				if !l.isFunction[y*n+x] {
 					l.dataPos = append(l.dataPos, [2]int{y, x})
@@ -197,7 +197,7 @@ func (l *Layout) NumDataCodewordsRaw() int {
 // 12-bit Golay-derived BCH remainder).
 func versionBits(version int) int {
 	rem := version
-	for i := 0; i < 12; i++ {
+	for range 12 {
 		rem = (rem << 1) ^ ((rem >> 11) * 0x1F25)
 	}
 	return version<<12 | rem
@@ -208,7 +208,7 @@ func versionBits(version int) int {
 func formatBits(level Level, mask int) int {
 	data := level.formatBits()<<3 | mask
 	rem := data
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		rem = (rem << 1) ^ ((rem >> 9) * 0x537)
 	}
 	return (data<<10 | rem) ^ 0x5412
@@ -218,7 +218,7 @@ func formatBits(level Level, mask int) int {
 var allFormats = func() [32]int {
 	var f [32]int
 	for lvl := LevelL; lvl <= LevelH; lvl++ {
-		for m := 0; m < 8; m++ {
+		for m := range 8 {
 			f[int(lvl)*8+m] = formatBits(lvl, m)
 		}
 	}
@@ -231,7 +231,7 @@ var allFormats = func() [32]int {
 func (l *Layout) readFormat(bits []uint8) (Level, int, int) {
 	n := l.Size
 	v1, v2 := 0, 0
-	for i := 0; i < 15; i++ {
+	for i := range 15 {
 		v1 |= int(bits[l.fmtPos1[i][0]*n+l.fmtPos1[i][1]]) << uint(i)
 		v2 |= int(bits[l.fmtPos2[i][0]*n+l.fmtPos2[i][1]]) << uint(i)
 	}

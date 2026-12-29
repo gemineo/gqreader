@@ -113,7 +113,7 @@ func parseOutput0(output0 []float32, confThreshold float32) []rawDetection {
 
 	detections := make([]rawDetection, 0, 100) // Pre-allocate reasonable capacity
 
-	for i := 0; i < numPredictions; i++ {
+	for i := range numPredictions {
 		// Extract bounding box (channels 0-3)
 		cx := output0[0*numPredictions+i]
 		cy := output0[1*numPredictions+i]
@@ -130,7 +130,7 @@ func parseOutput0(output0 []float32, confThreshold float32) []rawDetection {
 
 		// Extract mask coefficients (last 32 channels)
 		var maskCoeffs [modelMaskCoefficients]float32
-		for j := 0; j < modelMaskCoefficients; j++ {
+		for j := range modelMaskCoefficients {
 			coeffIdx := (numChannels - modelMaskCoefficients + j) * numPredictions
 			maskCoeffs[j] = output0[coeffIdx+i]
 		}
@@ -191,16 +191,16 @@ func generateMask(
 	// The original dy→dx→c order caused a stride of protoSize² (25 600 floats =
 	// 100 KB) between channel accesses — a cache miss on every coefficient step.
 	pixelSums := make([]float32, maskHeight*maskWidth)
-	for c := 0; c < modelMaskCoefficients; c++ {
+	for c := range modelMaskCoefficients {
 		coeff := coeffs[c]
 		if coeff == 0 {
 			continue
 		}
 		protoBase := c*protoSize*protoSize + y1*protoSize + x1
-		for dy := 0; dy < maskHeight; dy++ {
+		for dy := range maskHeight {
 			protoRow := protoBase + dy*protoSize
 			pixelRow := dy * maskWidth
-			for dx := 0; dx < maskWidth; dx++ {
+			for dx := range maskWidth {
 				pixelSums[pixelRow+dx] += coeff * prototypes[protoRow+dx]
 			}
 		}
@@ -314,7 +314,7 @@ func maskToPolygon(
 
 	n := approx.Size()
 	points := make([][2]float32, n)
-	for i := 0; i < n; i++ {
+	for i := range n {
 		p := approx.At(i)
 		points[i] = [2]float32{
 			float32(p.X) + modelOffsetX,
@@ -350,7 +350,7 @@ func buildDetection(
 
 	// Normalize quads
 	var quadN, paddedQuadN [4][2]float32
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		quadN[i] = [2]float32{quad[i][0] / fWidth, quad[i][1] / fHeight}
 		paddedQuadN[i] = [2]float32{paddedQuad[i][0] / fWidth, paddedQuad[i][1] / fHeight}
 	}

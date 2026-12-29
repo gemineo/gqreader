@@ -315,7 +315,7 @@ func BenchmarkFitQuadrilateral_Simple(b *testing.B) {
 
 func BenchmarkFitQuadrilateral_Complex(b *testing.B) {
 	polygon := make([][2]float32, 20)
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		angle := float64(i) * 2 * math.Pi / 20
 		polygon[i] = [2]float32{
 			float32(100 + 50*math.Cos(angle)),
@@ -330,7 +330,7 @@ func BenchmarkFitQuadrilateral_Complex(b *testing.B) {
 
 func BenchmarkConvexHull_10Points(b *testing.B) {
 	points := make([][2]float32, 10)
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		points[i] = [2]float32{float32(i * 10), float32(i * 5)}
 	}
 	b.ResetTimer()

@@ -167,10 +167,3 @@ func SigmoidSlice(data []float32) {
 		data[i] = Sigmoid(data[i])
 	}
 }
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
-}

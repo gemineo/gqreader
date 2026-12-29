@@ -170,7 +170,7 @@ func deinterleaveIndex(blocks []Block) [][]int {
 		}
 	}
 	ec := blocks[0].EC
-	for k := 0; k < ec; k++ {
+	for k := range ec {
 		for i, b := range blocks {
 			idx[i][b.Data+k] = p
 			p++

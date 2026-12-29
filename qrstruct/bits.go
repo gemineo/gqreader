@@ -35,7 +35,7 @@ func (b *bitReader) read(n int) (int, bool) {
 		return 0, false
 	}
 	v := 0
-	for i := 0; i < n; i++ {
+	for range n {
 		byteIdx := b.pos >> 3
 		bit := (b.data[byteIdx] >> uint(7-(b.pos&7))) & 1
 		v = v<<1 | int(bit)
@@ -136,7 +136,7 @@ func parseSegments(data []byte, version int) ([]byte, int, int, error) {
 			if !ok || cnt*8 > br.remaining() {
 				return nil, eci, br.pos, errors.New("truncated byte segment")
 			}
-			for i := 0; i < cnt; i++ {
+			for range cnt {
 				v, _ := br.read(8)
 				out = append(out, byte(v))
 			}

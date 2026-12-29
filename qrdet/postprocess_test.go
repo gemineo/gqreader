@@ -62,7 +62,7 @@ func TestParseOutput0_SingleDetection(t *testing.T) {
 	output0[4*modelOutputPredictions+predIdx] = 0.9   // confidence
 
 	// Set mask coefficients
-	for j := 0; j < modelMaskCoefficients; j++ {
+	for j := range modelMaskCoefficients {
 		output0[(5+j)*modelOutputPredictions+predIdx] = float32(j) * 0.1
 	}
 
@@ -92,7 +92,7 @@ func TestParseOutput0_SingleDetection(t *testing.T) {
 	}
 
 	// Verify mask coefficients
-	for j := 0; j < modelMaskCoefficients; j++ {
+	for j := range modelMaskCoefficients {
 		expected := float32(j) * 0.1
 		if math.Abs(float64(d.maskCoeffs[j]-expected)) > 1e-5 {
 			t.Errorf("maskCoeffs[%d] = %v, want %v", j, d.maskCoeffs[j], expected)
@@ -143,7 +143,7 @@ func TestParseOutput0_ZeroThreshold(t *testing.T) {
 	output0 := make([]float32, modelOutputChannels*modelOutputPredictions)
 
 	// Place detections with very low confidence
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		output0[4*modelOutputPredictions+i] = 0.01
 	}
 
@@ -219,7 +219,7 @@ func TestBuildDetection_EmptyPolygon(t *testing.T) {
 func BenchmarkParseOutput0(b *testing.B) {
 	output0 := make([]float32, modelOutputChannels*modelOutputPredictions)
 	// Place some detections
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		output0[4*modelOutputPredictions+i*400] = 0.8
 	}
 
@@ -379,7 +379,7 @@ func TestGenerateMask(t *testing.T) {
 	protos := make([]float32, 32*160*160)
 
 	// Set a pattern: all prototypes have value 1.0 in the center region
-	for c := 0; c < 32; c++ {
+	for c := range 32 {
 		for y := 70; y < 90; y++ {
 			for x := 70; x < 90; x++ {
 				protos[c*160*160+y*160+x] = 1.0
