@@ -1,0 +1,26 @@
+version: "2"
+
+run:
+  build-tags:
+    - integration
+
+issues:
+  # Report everything: the default caps hide most of the issues.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+linters:
+  exclusions:
+    rules:
+      # Releasing native memory or a read-only file: nothing useful can be
+      # done with the error.
+      - linters: [errcheck]
+        text: 'Error return value of `[^`]*\.(Close|Destroy)` is not checked'
+      # Annotations drawn on the output image of the command-line tools.
+      - linters: [errcheck]
+        path: ^cmd/
+        text: 'gocv\.(Rectangle|Line|Circle|PutText)'
+      # Fixtures: a failed operation makes the assertions fail.
+      - linters: [errcheck]
+        path: _test\.go$
+        text: '(gocv\.\w+|CopyTo|ConvertTo)` is not checked'
