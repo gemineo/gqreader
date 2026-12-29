@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generated_at": "2026-12-29T13:25:48Z",
-  "git_commit": "1b4894695f590b2691caeb7c741f98f0c2ecae59",
+  "git_commit": "f5c2f9d6b44ac6198fc226cedf4718750f859fae",
   "versions": {
     "go": "go1.27.5",
     "gocv": "0.42.0",

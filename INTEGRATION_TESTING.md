@@ -392,7 +392,7 @@ Throughput: unchanged (~388 ms/image)
 
 ## Current Baseline
 
-Recorded on 2026-03-29, commit `1c10747`, Apple M3 Pro (CPU-only):
+Recorded on 2026-03-29, commit `5390cbf`, Apple M3 Pro (CPU-only):
 
 | Metric | Value |
 |---|---|

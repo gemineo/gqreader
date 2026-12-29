@@ -108,8 +108,8 @@ relative to the image.
 - **Timing**: wall-clock time of one read per image, after one untimed warm-up read. Runtimes differ
   between tools (see the tables), so the times do not compare the libraries on equal hardware:
   Python QReader ran on CPU, without GPU acceleration.
-- **Versions**: Dataset-QR-2020 was measured at commit `f68117a`, the other datasets at `aec0394`.
-  Both precede the tile edge fix (`b58f3f8`), after which `DefaultConfig` still reads 595/595 on
+- **Versions**: Dataset-QR-2020 was measured at commit `f7088b5`, the other datasets at `915be07`.
+  Both precede the tile edge fix (`cca6c45`), after which `DefaultConfig` still reads 595/595 on
   CPU and CoreML; the other datasets and the timings have not been measured again.
 - **Annotations**: scores use corrected annotations where the published ones do not match the
   payload of the code. The corrections apply to every tool alike.
@@ -557,6 +557,3 @@ task model
 
 Released under GNU AGPL v3 to comply with the Ultralytics YOLOv8 licence (via the QRdet model
 adaptation by Eric Cañas). This may change in the future depending on licence clarification.
-
-See `CLAUDE.md` for technical roadmap, model format documentation, and extension paths for
-multi-format barcode support.
