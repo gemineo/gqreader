@@ -37,12 +37,14 @@ func TestTouchesInnerEdge(t *testing.T) {
 		{"inside", [4]float32{100, 100, 300, 300}, false},
 		{"touches inner left", [4]float32{1, 100, 300, 300}, true},
 		{"touches inner right", [4]float32{100, 100, 1279, 300}, true},
+		{"cut code stopping 2.1 px short of inner right", [4]float32{100, 100, 1277.9, 300}, true},
+		{"10 px clear of inner right", [4]float32{100, 100, 1270, 300}, false},
 		{"touches bottom (image border, allowed)", [4]float32{100, 1000, 300, 1280}, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			// Inner edges: left, top, right; bottom is the image border.
-			if got := touchesInnerEdge(tc.bbox, 1280, 1280, true, true, true, false); got != tc.want {
+			if got := touchesInnerEdge(tc.bbox, 1280, 1280, true, true, true, false, 8); got != tc.want {
 				t.Errorf("touchesInnerEdge = %v, want %v", got, tc.want)
 			}
 		})

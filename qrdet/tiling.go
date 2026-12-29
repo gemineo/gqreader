@@ -44,6 +44,7 @@ func tileOrigins(n, size int, overlap float32) []int {
 func (d *Detector) detectTiles(mat gocv.Mat) ([]Detection, error) {
 	size := d.config.TileSize
 	fullW, fullH := mat.Cols(), mat.Rows()
+	margin := float32(tileEdgeMargin*size) / float32(d.config.InputSize)
 	var out []Detection
 	for _, oy := range tileOrigins(fullH, size, d.config.TileOverlap) {
 		for _, ox := range tileOrigins(fullW, size, d.config.TileOverlap) {
@@ -56,7 +57,7 @@ func (d *Detector) detectTiles(mat gocv.Mat) ([]Detection, error) {
 				return nil, fmt.Errorf("tile (%d,%d): %w", ox, oy, err)
 			}
 			for _, det := range dets {
-				if touchesInnerEdge(det.BBoxXYXY, tw, th, ox > 0, oy > 0, ox+tw < fullW, oy+th < fullH) {
+				if touchesInnerEdge(det.BBoxXYXY, tw, th, ox > 0, oy > 0, ox+tw < fullW, oy+th < fullH, margin) {
 					continue
 				}
 				out = append(out, offsetDetection(det, float32(ox), float32(oy), fullW, fullH))
@@ -66,22 +67,22 @@ func (d *Detector) detectTiles(mat gocv.Mat) ([]Detection, error) {
 	return out, nil
 }
 
-// tileEdgeMargin is how close (in pixels) a bbox must come to a tile edge to
-// count as cut by it.
-const tileEdgeMargin = 2
+// tileEdgeMargin is how close, in model input pixels, a bbox must come to a
+// tile edge to count as cut by it. The model's box for a code cut by the tile
+// border stops 1 to 2 model pixels short of that border, not on it.
+const tileEdgeMargin = 4
 
-// touchesInnerEdge reports whether a tile-space bbox reaches an edge of the
-// tile that is not also an image border.
-func touchesInnerEdge(bbox [4]float32, tw, th int, innerLeft, innerTop, innerRight, innerBottom bool) bool {
-	m := float32(tileEdgeMargin)
+// touchesInnerEdge reports whether a tile-space bbox comes within margin
+// pixels of an edge of the tile that is not also an image border.
+func touchesInnerEdge(bbox [4]float32, tw, th int, innerLeft, innerTop, innerRight, innerBottom bool, margin float32) bool {
 	switch {
-	case innerLeft && bbox[0] <= m:
+	case innerLeft && bbox[0] <= margin:
 		return true
-	case innerTop && bbox[1] <= m:
+	case innerTop && bbox[1] <= margin:
 		return true
-	case innerRight && bbox[2] >= float32(tw)-m:
+	case innerRight && bbox[2] >= float32(tw)-margin:
 		return true
-	case innerBottom && bbox[3] >= float32(th)-m:
+	case innerBottom && bbox[3] >= float32(th)-margin:
 		return true
 	}
 	return false
