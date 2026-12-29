@@ -1,0 +1,54 @@
+# Binaries
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+qrdetect
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.html
+coverage.out
+
+# Go workspace file
+go.work
+go.work.sum
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Python (for model export scripts)
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Models (too large for git, should be downloaded or generated)
+models/
+qrdet/models/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak
+*.log
+benchmarks/
+
+# Test datasets (not redistributed — see INTEGRATION_TESTING.md for acquisition)
+testdata/Dataset-QR-2020/
+
+# Taskfile checksum cache
+.task/
