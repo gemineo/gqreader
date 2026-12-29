@@ -15,100 +15,104 @@ A Go port of the Python [QReader](https://github.com/Eric-Canas/QReader/) librar
 
 ## Why gQReader?
 
+Accuracy comes first: `DefaultConfig()` reads every QR code of Dataset-QR-2020 and more codes than
+Python QReader on all five reference datasets, without false reads. `FastConfig()` trades a little
+accuracy for speed.
+
 ### vs. Python QReader
 
-| Metric | gQReader (ZBar + CoreML) | Python QReader |
-|--------|--------------------------|----------------|
-| Images decoded | 95/99 **(96.0%)** | 96/99 (97.0%) |
-| QR codes decoded | 554/595 **(93.1%)** | 581/595 (97.6%) |
-| Throughput | **37 ms/img** | 159 ms/img |
-| Speedup | **4.3× faster** | baseline |
-| Runtime dependencies | OpenCV, ONNX Runtime, libzbar | Python, PyTorch, ultralytics, pyzbar |
-| Deployment | Single binary | Python virtual environment |
+| Metric | gQReader `DefaultConfig` | gQReader `FastConfig` | Python QReader 3.16 |
+|--------|--------------------------|-----------------------|---------------------|
+| QR codes read | **595/595 (100%)** | 587/595 (98.7%) | 582/595 (97.8%) |
+| Images with every code read | **99/99** | 92/99 | 91/99 |
+| False reads | 0 | 1 | 0 |
+| Mean time per image | 299 ms | **44 ms** | 168 ms |
+| Runtime | ONNX Runtime, CoreML | ONNX Runtime, CoreML | PyTorch, CPU |
+| Dependencies | OpenCV, ONNX Runtime, libzbar | OpenCV, ONNX Runtime, libzbar | Python, PyTorch, ultralytics, pyzbar |
 
-*Measured on Apple Silicon M3 Pro, Dataset-QR-2020 (99 images, 595 QR codes), 10 benchmark iterations. See [Benchmark Notes](#benchmark-notes) for methodology and platform limitations.*
+*Dataset-QR-2020 (99 images, 595 QR codes), Apple M3 Pro, 2026-11-07. See
+[Benchmark Notes](#benchmark-notes).*
 
-### vs. zbar Alone (No YOLO Detection)
+### vs. ZBar Alone (No YOLO Detection)
 
-| Metric | gQReader (ZBar + YOLO) | zbar standalone |
-|--------|------------------------|-----------------|
-| Images decoded | **96.0%** | 86.9% |
-| QR codes decoded | **93.1%** | 40.5% |
-| Damaged/partial QR (QR6 dataset, 6 images) | **6/6** | 0/6 |
+| Metric | gQReader `DefaultConfig` | ZBar alone |
+|--------|--------------------------|------------|
+| QR codes read | **595/595 (100%)** | 246/595 (41.3%) |
+| Images with every code read | **99/99** | 82/99 |
+| QR6 label sheets (6 images, 300 codes) | **300/300** | 14/300 |
 
-The YOLO preprocessing step is essential. Damaged or partially occluded QR codes (broken finder
-patterns, low contrast, skewed perspective) are detected reliably only because YOLO localises the
-QR region first, even when the barcode is not directly scannable. Without YOLO, zbar cannot find
-them at all.
+ZBar reads most images that hold a single clean code, but misses most codes on dense sheets and
+codes with damaged finder patterns. The YOLO detector localises each code first, so it can be
+cropped, corrected and decoded on its own.
 
-### Benchmark Notes
+---
 
-> **Platform**: All benchmarks were run on **Apple Silicon M3 Pro** only. Benchmarks on other
-> architectures (Linux x86-64 / AMD64, NVIDIA GPU, Intel, ARM Linux) have not yet been performed
-> due to lack of available hardware. Results on those platforms will be added in a future update.
+## Accuracy Summary
 
-**Methodology**: each configuration was run for **10 complete passes** over the full 99-image
-dataset (990 image processing calls per configuration). Measurements were taken in isolation, one
-configuration at a time, to avoid contention. Raw Go benchmark output:
+### Dataset-QR-2020 (99 images, 595 QR codes)
 
-```
-BenchmarkDataset-11              10   27915457754 ns/op   99.00 images/op   # CPU + OpenCV
-BenchmarkDatasetZBar-11          10   14503552275 ns/op   99.00 images/op   # CPU + ZBar
-BenchmarkDatasetCoreML-11        10   18166656908 ns/op   99.00 images/op   # CoreML ALL + OpenCV
-BenchmarkDatasetZBarCoreML-11    10    3705074292 ns/op   99.00 images/op   # CoreML ALL + ZBar
-BenchmarkDatasetMinimal-11       10   15262272729 ns/op   99.00 images/op   # Minimal (no preproc)
-BenchmarkDatasetCoreMLCPU-11     10   20795136238 ns/op   99.00 images/op   # CoreML CPU-only
-BenchmarkDatasetCoreMLGPU-11     10   18150495267 ns/op   99.00 images/op   # CoreML CPUAndGPU
-```
+| Configuration | QR codes read | Images complete | False reads |
+|--------------|---------------|-----------------|-------------|
+| **gQReader `DefaultConfig`** (CoreML or CPU) | **595/595 (100%)** | **99/99** | 0 |
+| gQReader `DefaultConfig` without structured decoding | 588/595 (98.8%) | 93/99 | 0 |
+| gQReader `FastConfig` (ZBar only) | 587/595 (98.7%) | 92/99 | 1 |
+| Python QReader 3.16 | 582/595 (97.8%) | 91/99 | 0 |
+| gQReader `MinimalConfig` (no scaling, no perspective correction) | 365/595 (61.3%) | 38/99 | 0 |
+| ZBar alone (no YOLO) | 246/595 (41.3%) | 82/99 | 1 |
 
-Python QReader reference (159 ms/img) is from a separate run and is not part of the Go benchmark
-suite. Python was measured under similar but not identical conditions.
+### Other datasets
+
+QR codes read, with false reads in parentheses:
+
+| Dataset | gQReader `DefaultConfig` | Python QReader 3.16 | ZBar alone |
+|---------|--------------------------|---------------------|------------|
+| BoofCV QR v3 | **1176/1258** (0) | 941/1258 (0) | 683/1258 (4) |
+| BarBeR, QR codes only | **1241/1370** (0) | 1228/1370 (0) | 875/1370 (1) |
+| ZXing blackbox | **171/180** (0) | 157/180 (8) | 148/180 (9) |
+| zxing-cpp samples | **65/70** (0) | 54/70 (10) | 41/70 (8) |
+
+### What drives the accuracy
+
+- **Tiled detection** for images larger than 1280 px finds the small symbols of the 2592×1920
+  `QR4`/`QR6` sheets, which are too small once the whole image is reduced to 640 px.
+- **Structured decoding** (Phase 3) reads the codes that ZBar and OpenCV cannot, such as `QR3q`
+  (printed on a cup) and codes with damaged finder patterns.
+- **Quadrilateral fitting** gives a usable perspective correction for every detection.
+- **Overlap-aware deduplication** keeps distinct codes that share the same payload (`QR1e`,
+  `QR2b`, `QR2u`).
+
+The execution provider only affects speed: CPU and CoreML read the same number of codes.
 
 ---
 
 ## Performance Summary (Apple M3 Pro)
 
-| Configuration | ms/img | vs. Python QReader | Notes |
-|--------------|--------|--------------------|-------|
-| **DefaultConfig + CoreML ALL** | **~50** | **3.2× faster** | Recommended on Apple Silicon — ZBar+OpenCV fallback |
-| DefaultConfig + CPU | ~136 | 1.2× faster | ZBar+OpenCV fallback, all platforms |
-| FastConfig + CoreML ALL | ~37 | 4.3× faster | ZBar only, no fallback |
-| FastConfig + CPU | ~147 | 1.1× faster | ZBar only, portable |
-| MinimalConfig (no preproc) | 154 | — | No scaling / perspective (−41pp accuracy) |
-| CoreML CPU-only | 210 | — | CoreML graph, CPU execution |
-| CoreML CPUAndGPU | 183 | — | GPU offload, no ANE |
-| **Python QReader** | **159** | baseline | ultralytics + Apple MPS + pyzbar |
+Time per image on Dataset-QR-2020, including image loading:
 
-**Key insight — ZBar unlocks CoreML's full benefit**: with OpenCV as the primary decoder, CoreML
-saves only ~98 ms/img. With ZBar as the primary decoder, CoreML saves ~110 ms/img more because
-ONNX inference becomes the bottleneck again. `DefaultConfig` uses ZBar as primary (fast path) and
-only falls back to OpenCV when ZBar fails — so it gets most of ZBar's speed advantage while
-recovering the QR codes that ZBar cannot read.
+| Configuration | Mean | Median | p95 | Mean vs. Python QReader |
+|--------------|------|--------|-----|-------------------------|
+| gQReader `FastConfig`, CoreML | **44 ms** | 19 ms | 166 ms | 3.8× faster |
+| Python QReader 3.16, PyTorch CPU | 168 ms | 93 ms | 589 ms | baseline |
+| gQReader `DefaultConfig` without structured decoding, CoreML | 283 ms | 156 ms | 1156 ms | 1.7× slower |
+| gQReader `MinimalConfig`, CPU | 297 ms | 172 ms | 1114 ms | 1.8× slower |
+| **gQReader `DefaultConfig`, CoreML** | 299 ms | 154 ms | 1025 ms | 1.8× slower |
+| gQReader `DefaultConfig`, CPU | 494 ms | 264 ms | 1775 ms | 2.9× slower |
 
----
+Large images dominate the mean, because tiled detection runs the model once per tile on top of the
+full-image pass. Disable tiling with `qrdet.Config.WithTiling(0, 0)` when codes are never small
+relative to the image.
 
-## Accuracy Summary (Dataset-QR-2020, 99 images, 595 QR codes)
+### Benchmark Notes
 
-| Configuration | Images | QR codes |
-|--------------|--------|----------|
-| **gQReader DefaultConfig (tiled detection, ZBar → OpenCV → structured), 2026-11-06** | **99/99 (100%)** | **595/595 (100%)** |
-| gQReader DefaultConfig without tiled detection | 99/99 (100%) | 568/595 (95.5%) |
-| gQReader DefaultConfig without Phase 3 (ZBar → OpenCV), 2026-03-31 | 98/99 (99.0%) | 560/595 (94.1%) |
-| gQReader (ZBar decoder only) | 95/99 (96.0%) | 554/595 (93.1%) |
-| gQReader (OpenCV decoder only) | 89/99 (89.9%) | 531/595 (89.2%) |
-| Python QReader 3.16 | 97/99 (98.0%) | 582/595 (97.8%) |
-| zbar standalone (no YOLO) | 86/99 (86.9%) | 241/595 (40.5%) |
-
-The 2026-11-06 figures come from four changes: Phase 3 structured decoding (`QR3q`, and the
-damaged-finder codes on `QR6a`, `QR6b`, `QR6f`), tiled detection for images larger than
-1280 px (the 26 small symbols of the 2592×1920 `QR4`/`QR6` sheets that the 640 px letterbox
-could not resolve), a rewritten quadrilateral fit (a third of the dataset quads had corners far
-outside their bbox) and a dedupe that keeps distinct detections sharing a payload (`QR1e`,
-`QR2b`, `QR2u`). Per-image time on Apple M3 Pro with CoreML: median 160 ms, mean 384 ms,
-p95 1.9 s (sheets of 50 labels).
-
-The accuracy is **decoder-independent**: CoreML, CPU, and all other execution providers produce
-identical detections. The provider selection only affects inference speed.
+- **Platform**: Apple M3 Pro only. Linux, Windows, NVIDIA and Intel hardware have not been measured.
+- **Timing**: wall-clock time of one read per image, after one untimed warm-up read. Runtimes differ
+  between tools (see the tables), so the times do not compare the libraries on equal hardware:
+  Python QReader ran on CPU, without GPU acceleration.
+- **Versions**: Dataset-QR-2020 was measured at commit `f68117a`, the other datasets at `aec0394`.
+  Both precede the tile edge fix (`b58f3f8`), after which `DefaultConfig` still reads 595/595 on
+  CPU and CoreML; the other datasets and the timings have not been measured again.
+- **Annotations**: scores use corrected annotations where the published ones do not match the
+  payload of the code. The corrections apply to every tool alike.
 
 ---
 
@@ -118,7 +122,7 @@ gQReader combines three stages:
 
 1. **Detection** — A YOLOv8-seg neural network (QRdet) localises every QR code in the image with bounding box, segmentation polygon, and confidence score.
 2. **Preprocessing** — The detected crop is subjected to a brute-force pipeline of scale factors and image transformations (grayscale, contrast, thresholding, sharpening, inversion) to maximise decode success on degraded or difficult images.
-3. **Decoding** — The prepared crop is decoded by a backend (OpenCV or ZBar).
+3. **Decoding** — The prepared crop is decoded by a backend (ZBar, then OpenCV), then by the built-in structured decoder when both fail.
 
 ---
 
@@ -233,7 +237,7 @@ import (
 )
 
 func main() {
-    // DefaultConfig: ZBar primary + OpenCV fallback — highest accuracy (recommended)
+    // DefaultConfig: ZBar, then OpenCV, then structured decoding — highest accuracy (recommended)
     // FastConfig: ZBar only, no fallback — maximum throughput
     qr, err := gqreader.New(gqreader.DefaultConfig())
     if err != nil {
@@ -413,7 +417,7 @@ ONNX Runtime falls back to CPU silently if the requested provider is unavailable
 
 **CoreML compute units** (macOS):
 
-| Value | What runs where | ms/img (M3 Pro) |
+| Value | What runs where | ms/img (M3 Pro, March 2026, before tiled detection) |
 |-------|----------------|-----------------|
 | `"ALL"` (default) | CPU + GPU + Neural Engine | 184 ms (OpenCV), 37 ms (ZBar) |
 | `"CPUAndGPU"` | CPU + GPU, no ANE | 183 ms |
