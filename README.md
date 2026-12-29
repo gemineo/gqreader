@@ -132,7 +132,7 @@ gQReader combines three stages:
 
 | Dependency | Purpose | Required? |
 |-----------|---------|-----------|
-| Go 1.24+ | Build | Yes |
+| Go 1.25+ | Build | Yes |
 | OpenCV | Image processing (GoCV) | Yes |
 | ONNX Runtime | YOLOv8 inference | Yes |
 | libzbar | Fast QR decoding | Optional (strongly recommended) |
